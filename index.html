@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ethereum Cryptography Map</title>
+<meta name="claude:search" content="An interactive 3D diagram of Ethereum showing which cryptography each part uses: wallets, mempool, nodes, EVM, state trie, validators, RANDAO, blobs, blockchain, rollups and light clients. Click a part to read its primitives, then switch between Today, Quantum and AI views to see what is at risk. Dark animated scene with a side panel.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one screen. 3D stage fills the left, a detail panel sits right (below on phones). Single dark look by choice: the scene is built from light. */
+:root{
+  color-scheme:dark;
+  --bg:#0b0e1c; --bg-2:#111530; --panel:#131836; --line:#2a3160; --line-soft:#1e2449;
+  --fg:#eceefb; --muted:#9aa3cc; --dim:#6b74a3;
+  --exec:#4cc9f0; --cons:#9b8cff; --edge:#c9d1ff;
+  --crit:#ff5d6c; --warn:#ffb547; --safe:#3ddc97;
+  --display:"Space Grotesk","Inter",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --glass:rgba(19,24,54,.8); --chip:rgba(17,21,48,.82); --on-crit:#1b0308; --on-warn:#1f1300; --shadow:0 18px 50px rgba(0,0,0,.45); --scrim:rgba(5,7,16,.72);
+}
+/* light theme: same layout, colours swapped; the 3D scene is recoloured in script (applyTheme) */
+body[data-theme="light"]{
+  color-scheme:light;
+  --bg:#eef0f8; --bg-2:#f3f4fb; --panel:#ffffff; --line:#c5cae6; --line-soft:#e0e3f2;
+  --fg:#141936; --muted:#4f5884; --dim:#7780aa;
+  --exec:#0a7fb0; --cons:#5a48d4; --edge:#4a5488;
+  --crit:#d42a43; --warn:#b06400; --safe:#0c8a58;
+  --glass:rgba(255,255,255,.84); --chip:rgba(255,255,255,.9); --on-crit:#fff; --on-warn:#fff; --shadow:0 18px 50px rgba(40,48,90,.18); --scrim:rgba(40,46,80,.4);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--body);overflow:hidden}
+#app{height:100%;position:relative;--pw:372px;--pm:16px}
+#stage{position:absolute;inset:0;overflow:hidden;background:var(--bg)}
+#stage canvas{display:block;width:100%;height:100%;cursor:grab}
+#stage canvas.hot{cursor:pointer}
+
+/* overlay chrome */
+.hud{position:absolute;inset:0;pointer-events:none}
+/* top bar spans the area the panel leaves free: title centred in it, switches at the right */
+.top{position:absolute;top:0;left:calc(var(--pw) + var(--pm));right:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr);gap:12px 16px;align-items:start;padding:16px;transition:left .42s cubic-bezier(.3,.7,.2,1)}
+h1{grid-column:2;font:700 20px/36px var(--display);letter-spacing:-.01em;margin:0;white-space:nowrap}
+.modes{grid-column:3;justify-self:end}
+.modes{pointer-events:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:0}
+.mrow{display:flex;align-items:center;gap:8px}
+/* theme switch: sun on the left, moon on the right, the knob sits under the active one */
+#theme{position:relative;flex:none;box-sizing:border-box;width:64px;height:36px;padding:0 5px;display:flex;align-items:center;justify-content:space-between;color:var(--muted);background:var(--glass);border:1px solid var(--line);border-radius:999px;cursor:pointer;backdrop-filter:blur(6px)}
+#theme:hover{border-color:var(--fg)}
+#theme::before{content:"";position:absolute;top:5px;left:5px;width:24px;height:24px;border-radius:50%;background:var(--fg);transform:translateX(28px);transition:transform .25s ease}
+#theme span{position:relative;width:24px;height:24px;display:grid;place-items:center;transition:color .25s}
+#theme svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#theme .moon{color:var(--bg)}
+body[data-theme="light"] #theme::before{transform:none}
+body[data-theme="light"] #theme .sun{color:var(--bg)}
+body[data-theme="light"] #theme .moon{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){#theme::before,#theme span{transition:none}}
+.seg{display:flex;align-items:stretch;box-sizing:border-box;height:36px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px;backdrop-filter:blur(6px)}
+.seg button{font:600 12.5px var(--body);color:var(--muted);background:none;border:0;border-radius:999px;padding:0 14px;cursor:pointer}
+.seg button:hover{color:var(--fg)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.seg button[data-mode="quantum"][aria-pressed="true"]{background:var(--crit);color:var(--on-crit)}
+.seg button[data-mode="ai"][aria-pressed="true"]{background:var(--warn);color:var(--on-warn)}
+button:focus-visible{outline:2px solid var(--exec);outline-offset:2px}
+.legend{position:absolute;left:calc(var(--pw) + var(--pm) + 18px);bottom:14px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);max-width:calc(100% - var(--pw) - var(--pm) - 200px)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i,.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--c)}
+.hint{position:absolute;right:18px;bottom:14px;font-size:11.5px;color:var(--dim)}
+#about-open{pointer-events:auto;font:inherit;color:var(--muted);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#about-open:hover,#about-open:focus-visible{color:var(--fg)}
+.about{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg-2);font-size:13.5px;color:var(--fg)}
+.key-body .about b{display:block;margin-bottom:4px}
+
+/* labels pinned to 3D positions */
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.label{position:absolute;left:0;top:0;pointer-events:auto;white-space:nowrap;cursor:pointer;
+  font:600 12px var(--body);color:var(--fg);background:var(--chip);border:1px solid var(--line);
+  border-radius:999px;padding:4px 10px;display:inline-flex;align-items:center;gap:6px;will-change:transform}
+.label:hover{border-color:var(--fg)}
+.label.sel{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.label b{font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--c);display:none}
+.label.sel b{color:var(--bg);opacity:.75}
+[data-mode="quantum"] .label b,[data-mode="ai"] .label b{display:inline}
+[data-mode="quantum"] .label,[data-mode="ai"] .label{border-color:color-mix(in srgb,var(--c) 55%,var(--line))}
+.label .short{display:none}
+
+/* detail panel */
+#panel{position:absolute;top:var(--pm);left:var(--pm);width:var(--pw);max-height:calc(100% - 2*var(--pm));background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow-y:auto;padding:20px 20px 16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#collapse{flex:none;width:34px;height:34px;padding:0;display:grid;place-items:center;color:var(--muted);background:none;border:1px solid var(--line);border-radius:50%;cursor:pointer}
+#collapse svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s ease}
+[data-collapsed] #collapse svg{transform:rotate(180deg)}
+#collapse:hover{color:var(--fg);border-color:var(--fg)}
+[data-collapsed] #panel>:not(.phead){display:none}
+[data-collapsed] #panel{padding-bottom:16px}
+[data-collapsed] #panel h2{font-size:18px}
+.eyebrow{margin:0;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--c,var(--muted))}
+h2{font:700 24px/1.1 var(--display);letter-spacing:-.015em;margin:2px 0 0;text-wrap:balance}
+#p-what{margin:0;color:var(--muted);font-size:14px}
+h3{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0;display:flex;justify-content:space-between}
+#p-prims{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+#p-prims li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line-soft)}
+#p-prims li:first-child{border-top:0}
+.pn{font:500 12.5px var(--mono);color:var(--fg);overflow-wrap:anywhere}
+.pj{grid-column:1;color:var(--muted);font-size:12.5px}
+.pv{grid-row:1/3;grid-column:2;align-self:center;font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:4px;padding:2px 6px}
+.threat{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:var(--bg-2);transition:border-color .25s,background .25s}
+.threat p{margin:5px 0 0;font-size:13.5px;color:var(--fg)}
+.th{display:flex;justify-content:space-between;align-items:center;font:600 12.5px var(--body)}
+.pill{font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--c);display:inline-flex;gap:6px;align-items:center}
+[data-mode="quantum"] #p-q,[data-mode="ai"] #p-ai{border-color:var(--c);background:color-mix(in srgb,var(--c) 9%,var(--bg-2))}
+[data-mode="quantum"] #p-ai,[data-mode="ai"] #p-q{opacity:.6}
+/* way out: same card as the two threats, marked green */
+.fix{--c:var(--safe);border-color:color-mix(in srgb,var(--safe) 40%,var(--line));background:color-mix(in srgb,var(--safe) 6%,var(--bg-2))}
+.nav{margin-top:auto;display:flex;justify-content:space-between;gap:8px;padding-top:6px}
+.nav button{font:600 12px var(--body);color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+.nav button:hover{color:var(--fg);border-color:var(--fg)}
+.nav{align-items:center}
+.nav .arrow{width:34px;height:34px;padding:0;border-radius:50%;display:grid;place-items:center}
+.nav .arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* sources dialog */
+dialog.sheet{width:min(620px,calc(100vw - 24px));max-height:min(80vh,720px);padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--fg);overflow:hidden}
+dialog.sheet[open]{display:flex;flex-direction:column}
+dialog.sheet::backdrop{background:var(--scrim);backdrop-filter:blur(3px)}
+.src-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px 12px;border-bottom:1px solid var(--line-soft)}
+.src-head h2{font-size:20px;margin:0}
+.src-head p{margin:4px 0 0;color:var(--muted);font-size:12.5px}
+dialog.sheet .x{font:600 12px var(--body);color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+dialog.sheet .x:hover{color:var(--fg);border-color:var(--fg)}
+.src-body{overflow-y:auto;padding:14px 20px 18px;display:flex;flex-direction:column;gap:14px}
+.src-body ul{list-style:none;margin:6px 0 0;padding:0}
+.src-body li{padding:8px 0;border-top:1px solid var(--line-soft);display:grid;gap:2px}
+.src-body li:first-child{border-top:0}
+.src-body a{color:var(--exec);font-weight:600;font-size:13.5px;text-decoration:none;overflow-wrap:anywhere}
+.src-body a:hover,.src-body a:focus-visible{text-decoration:underline}
+.src-body small{color:var(--muted);font-size:12.5px}
+.src-note{margin:0;color:var(--dim);font-size:12px}
+/* label key: same sheet, each term with its colour dot */
+.key-body b{display:inline-flex;align-items:center;gap:8px;font:600 13.5px var(--body);color:var(--fg)}
+.key-body small{padding-left:16px}
+.nav .mid{display:flex;gap:8px}
+#fallback{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
+
+/* minimized panel on wide screens: a pill in the same row and height as the view and theme switches */
+@media (min-width:821px){
+  [data-collapsed] #app{--pw:200px}
+  [data-collapsed] #panel{width:max-content;max-width:340px;height:36px;padding:0 4px 0 16px;border-radius:999px;justify-content:center;box-shadow:none;overflow:hidden}
+  [data-collapsed] .phead{align-items:center;gap:4px}
+  [data-collapsed] .phead>div{min-width:0}
+  [data-collapsed] .eyebrow{display:none}
+  [data-collapsed] #panel h2{font:600 12.5px var(--body);letter-spacing:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  [data-collapsed] #collapse{border:0;width:28px;height:28px;color:var(--muted)}
+  [data-collapsed] .legend{left:18px;max-width:calc(100% - 240px)}
+  [data-collapsed] .top{left:0}   /* pill is small: centre the title on the whole page */
+}
+@media (max-width:820px){
+  #app{--pm:8px}
+  #panel{top:auto;left:var(--pm);right:var(--pm);bottom:var(--pm);width:auto;height:44%;max-height:none;border-radius:14px;padding:14px 16px 12px;gap:11px}
+  .top{left:0;display:flex;flex-direction:column;align-items:center;padding:10px 12px;gap:6px}
+  .modes{align-items:center}
+  h1{font-size:16px;line-height:1.3}.hint{display:none}
+  .seg button{padding:0 10px;font-size:12px}
+
+  [data-collapsed] #panel{height:auto;padding-bottom:12px}
+  #collapse svg{transform:rotate(180deg)}
+  [data-collapsed] #collapse svg{transform:none}
+  [data-collapsed] .legend{bottom:92px}
+  .legend{left:12px;bottom:calc(44% + 16px);max-width:calc(100% - 24px);font-size:11px;gap:4px 10px}
+  .label{font-size:10.5px;padding:3px 7px}
+  .label .full,.label b{display:none!important}.label .short{display:inline}
+  h2{font-size:20px}
+}
+</style>
+</head>
+<body data-mode="today">
+<div id="app">
+  <main id="stage">
+    <div id="fallback" hidden>This diagram needs WebGL, which this browser has turned off.</div>
+    <div id="labels"></div>
+    <div class="hud">
+      <div class="top">
+        <h1>Ethereum Cryptography Map</h1>
+        <div class="modes">
+          <div class="mrow">
+          <div class="seg" role="group" aria-label="View">
+            <button type="button" id="m-today" data-mode="today" aria-pressed="true">Today</button>
+            <button type="button" id="m-quantum" data-mode="quantum" aria-pressed="false">Quantum</button>
+            <button type="button" id="m-ai" data-mode="ai" aria-pressed="false">AI</button>
+          </div>
+          <button type="button" id="theme" role="switch" aria-checked="false" aria-label="Light theme" title="Switch theme">
+            <span class="sun" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></span>
+            <span class="moon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span>
+          </button>
+          </div>
+        </div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="hint"><button type="button" id="about-open" aria-haspopup="dialog">For learning, not FUD</button> · Drag to orbit · scroll to zoom</div>
+    </div>
+  </main>
+  <aside id="panel" aria-live="polite">
+    <div class="phead">
+      <div>
+        <p class="eyebrow" id="p-layer"></p>
+        <h2 id="p-name"></h2>
+      </div>
+      <button type="button" id="collapse" aria-expanded="true" aria-controls="panel" aria-label="Hide details" title="Hide details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+    </div>
+    <p id="p-what"></p>
+    <h3><span>Cryptography inside</span><span>vs quantum</span></h3>
+    <ul id="p-prims"></ul>
+    <div class="threat" id="p-q"><div class="th"><span>Quantum computer</span><span class="pill"></span></div><p></p></div>
+    <div class="threat" id="p-ai"><div class="th"><span>AI attacker</span><span class="pill"></span></div><p></p></div>
+    <div class="threat fix"><div class="th"><span>Way out</span><span class="pill"><i class="dot"></i>Fix</span></div><p id="p-fix"></p></div>
+    <div class="nav"><button type="button" id="prev" class="arrow" aria-label="Previous part" title="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="mid"><button type="button" id="key-open" aria-haspopup="dialog">Key</button><button type="button" id="src-open" aria-haspopup="dialog">Sources</button></span><button type="button" id="next" class="arrow" aria-label="Next part" title="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  </aside>
+</div>
+
+<dialog id="key" class="sheet" aria-labelledby="key-title">
+  <div class="src-head"><div><h2 id="key-title">Key</h2><p>What each label on this map means. Ratings are judgements about what could happen, not proof that anything is broken.</p></div><button type="button" class="x">Close</button></div>
+  <div class="src-body key-body">
+    <p class="about"><b>Why this map exists</b>It is here to help you understand which parts of Ethereum are affected by advancing AI and quantum computing, and how the roadmap is progressing on fixing them. It is not meant to create fear, uncertainty or doubt.</p>
+    <section><h3>The two threats</h3><ul>
+      <li><b style="--c:var(--crit)"><i class="dot"></i>Quantum computer</b><small>A future machine big enough to attack real keys with Shor’s and Grover’s algorithms. None exists today.</small></li>
+      <li><b style="--c:var(--warn)"><i class="dot"></i>AI attacker</b><small>Someone using AI to find code bugs, steal keys or trick people, faster and at larger scale. This is already happening.</small></li>
+    </ul></section>
+    <section><h3>Cryptography inside · vs quantum</h3><ul>
+      <li><b style="--c:var(--crit)"><i class="dot"></i>At risk</b><small>A large quantum computer could defeat this building block outright, for example by working out a private key from a public key. Applies to elliptic curves and pairings.</small></li>
+      <li><b style="--c:var(--warn)"><i class="dot"></i>Weakened</b><small>It loses some of its safety margin but should still hold, possibly with larger key or hash sizes.</small></li>
+      <li><b style="--c:var(--safe)"><i class="dot"></i>Safe</b><small>No known quantum attack that matters. Mostly hash functions.</small></li>
+    </ul></section>
+    <section><h3>Quantum computer rating, per part</h3><ul>
+      <li><b style="--c:var(--crit)"><i class="dot"></i>At risk</b><small>A successful attack could steal funds or break consensus.</small></li>
+      <li><b style="--c:var(--warn)"><i class="dot"></i>Exposed</b><small>An attack is possible, but the damage would be limited or indirect.</small></li>
+      <li><b style="--c:var(--safe)"><i class="dot"></i>Safe</b><small>The part relies on hashes and should keep working.</small></li>
+    </ul></section>
+    <section><h3>AI attacker rating, per part</h3><ul>
+      <li><b style="--c:var(--crit)"><i class="dot"></i>High</b><small>Attacks of this kind happen today, and AI makes them cheaper or bigger.</small></li>
+      <li><b style="--c:var(--warn)"><i class="dot"></i>Medium</b><small>AI helps an attacker, but they still need skill, access or luck.</small></li>
+      <li><b style="--c:var(--safe)"><i class="dot"></i>Low</b><small>Mostly math, with little for AI to trick or exploit.</small></li>
+    </ul></section>
+    <section><h3>Everything else</h3><ul>
+      <li><b style="--c:var(--safe)"><i class="dot"></i>Way out · Fix</b><small>The planned or proposed replacement. Most are still being designed or tested, not shipped.</small></li>
+      <li><b style="--c:var(--exec)"><i class="dot"></i>Execution layer</b><small>Runs transactions and stores accounts and contracts.</small></li>
+      <li><b style="--c:var(--cons)"><i class="dot"></i>Consensus layer</b><small>Validators agree on blocks and make them final.</small></li>
+      <li><b style="--c:var(--edge)"><i class="dot"></i>Around the chain</b><small>What connects to it: wallets, the node network, rollups and bridges.</small></li>
+    </ul></section>
+  </div>
+</dialog>
+
+<dialog id="src" class="sheet" aria-labelledby="src-title">
+  <div class="src-head"><div><h2 id="src-title">Sources</h2><p>Checked 8 December 2026. Roadmap dates are goals, not confirmed forks.</p></div><button type="button" class="x">Close</button></div>
+  <div class="src-body">
+    <section><h3>Ethereum Foundation and official pages</h3><ul>
+      <li><a href="https://ethereum.org/roadmap/security/quantum-resistance/" target="_blank" rel="noopener noreferrer">Post-quantum cryptography on Ethereum · ethereum.org</a><small>Roadmap per layer, candidate schemes, the end-of-2027 goal</small></li>
+      <li><a href="https://pq.ethereum.org/" target="_blank" rel="noopener noreferrer">pq.ethereum.org</a><small>leanXMSS, leanVM, signature sizes, client teams</small></li>
+      <li><a href="https://blog.ethereum.org/2026/11/23/pqai-0" target="_blank" rel="noopener noreferrer">PQAI #0 · Ethereum Foundation blog, 23 Nov 2026</a><small>AI ranked more urgent than quantum; hash-based plan; 2028 and 2029 dates</small></li>
+      <li><a href="https://blog.ethereum.org/2026/11/24/pqai-1" target="_blank" rel="noopener noreferrer">PQAI #1 · Ethereum Foundation blog, 24 Nov 2026</a><small>Keccak-256 as the single post-quantum hash</small></li>
+      <li><a href="https://blog.ethereum.org/2026/12/06/bn254-security-warning" target="_blank" rel="noopener noreferrer">A security warning about the BN254 curve · 6 Dec 2026</a><small>bn254 flagged insecure against ordinary computers</small></li>
+      <li><a href="https://ethereum.org/roadmap/verkle-trees/" target="_blank" rel="noopener noreferrer">Verkle trees · ethereum.org</a><small>Why Verkle was set aside</small></li>
+      <li><a href="https://github.com/ethereum/ethereum-org-website/pull/19844" target="_blank" rel="noopener noreferrer">Verkle set aside for a binary tree · ethereum.org docs change</a><small>Binary tree (EIP-7864) as the current direction</small></li>
+      <li><a href="https://blog.ethereum.org/2025/11/06/fusaka-mainnet-announcement" target="_blank" rel="noopener noreferrer">Fusaka mainnet announcement · 6 Nov 2025</a><small>PeerDAS and the P-256 precompile</small></li>
+      <li><a href="https://eips.ethereum.org/EIPS/eip-7951" target="_blank" rel="noopener noreferrer">EIP-7951</a><small>P-256 signature precompile</small></li>
+    </ul></section>
+    <section><h3>Research and code</h3><ul>
+      <li><a href="https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901" target="_blank" rel="noopener noreferrer">How to hard-fork to save most users’ funds in a quantum emergency · ethresear.ch, Mar 2024</a><small>Emergency recovery with a STARK proof of the seed phrase</small></li>
+      <li><a href="https://github.com/leanEthereum/leanMultisig" target="_blank" rel="noopener noreferrer">leanMultisig · code repository</a><small>leanVM signature aggregation</small></li>
+    </ul></section>
+    <section><h3>News coverage</h3><ul>
+      <li><a href="https://cointelegraph.com/news/ethereums-next-post-quantum-test-validators-clock" target="_blank" rel="noopener noreferrer">Ethereum plans post-quantum test with 65,536 validators · Cointelegraph</a><small>pq-devnet-2 plan and aims</small></li>
+      <li><a href="https://www.kucoin.com/news/flash/ethereum-launches-larger-post-quantum-validator-testnet-with-65-536-validators" target="_blank" rel="noopener noreferrer">Larger post-quantum validator testnet launched · KuCoin News</a><small>pq-devnet-2 launch: 65,536 validators, 182 nodes</small></li>
+      <li><a href="https://forklog.com/en/ethereum-developers-to-expand-testing-of-quantum-resistant-signatures/" target="_blank" rel="noopener noreferrer">Developers to expand testing of quantum-resistant signatures · ForkLog</a><small>pq-devnet-0 and pq-devnet-1 dates and sizes</small></li>
+      <li><a href="https://www.cryptotimes.io/2026/12/04/ethereums-post-quantum-devnet-targets-december-8-launch-with-65536-validators/" target="_blank" rel="noopener noreferrer">Post-quantum devnet targets December 8 · Crypto Times</a><small>Key derivation from seed phrases (draft ERC-8517)</small></li>
+      <li><a href="https://cryptobriefing.com/ethereum-post-quantum-devnets-65536-validators/" target="_blank" rel="noopener noreferrer">Three post-quantum devnets · Crypto Briefing</a><small>Three devnets running side by side</small></li>
+      <li><a href="https://blog.ueex.com/ethereum-pq-devnet-2-65536-validators/" target="_blank" rel="noopener noreferrer">Biggest post-quantum test yet · UEEx blog</a><small>Follow-up decision due 17 Dec 2026</small></li>
+      <li><a href="https://thequantuminsider.com/2026/11/27/ethereum-shift-hash-based-signatures-post-quantum-security/" target="_blank" rel="noopener noreferrer">Shift to hash-based signatures · The Quantum Insider</a><small>2029 internal deadline, January 2027 review</small></li>
+      <li><a href="https://www.coindesk.com/tech/2026/03/25/ethereum-foundation-prepares-for-quantum-threat-with-new-cryptography-roadmap" target="_blank" rel="noopener noreferrer">Foundation prepares for quantum threat · CoinDesk, Mar 2026</a><small>Launch of the post-quantum roadmap</small></li>
+    </ul></section>
+    <p class="src-note">Devnet figures come from news coverage only. The node-network fix (hybrid ML-KEM handshakes) is a general remedy, not from the roadmap.</p>
+  </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* ---------- content ---------- */
+const COMPONENTS = [
+  { id:'wallets', name:'Users & wallets', layer:'edge', layerName:'Off-chain', pos:[-16,0,6.5], labelY:3.5,
+    what:'Hold keys. Sign transactions.',
+    prims:[
+      ['ECDSA · secp256k1','signs every transaction','broken'],
+      ['Keccak-256','public key → address','ok'],
+      ['BIP-39 / BIP-32 · HMAC-SHA512','seed phrase → all your keys','ok'],
+      ['P-256 passkeys · EIP-7951','phone-secured smart accounts','broken']],
+    q:['critical','Your public key goes public the first time you send. With a large enough quantum computer, Shor’s algorithm could turn it into your private key.'],
+    ai:['high','No math needed. Deepfake support calls, drainer sites and address poisoning steal keys at scale.'],
+    fix:'Account abstraction lets a wallet swap ECDSA for a post-quantum scheme. Falcon, Dilithium and SPHINCS+ are being evaluated, and frame transactions (EIP-8141) are proposed for the Hegotá upgrade. Last resort, from a 2024 research post: freeze old accounts and recover with a STARK proof of your seed phrase.' },
+  { id:'mempool', name:'Transactions & mempool', layer:'exec', layerName:'Execution layer', pos:[-8.5,0,6.5], labelY:3.9,
+    what:'Signed transactions wait here, in public.',
+    prims:[
+      ['ECDSA signature (v, r, s)','proves who sent it','broken'],
+      ['ecrecover','signature → sender address','broken'],
+      ['Keccak-256','transaction ID','ok'],
+      ['SHA-256 versioned hash','pins a blob to its transaction','ok']],
+    q:['critical','A waiting transaction shows its public key. A fast enough quantum machine could forge a rival spend before it lands.'],
+    ai:['medium','Bots read the public queue to front-run and sandwich trades. AI makes them sharper.'],
+    fix:'Post-quantum signatures are 10–40× larger than ECDSA’s 65 bytes, so transactions need aggregation or a new format.' },
+  { id:'evm', name:'EVM & smart contracts', layer:'exec', layerName:'Execution layer', pos:[-1,0,6.5], labelY:4.6,
+    what:'Runs contract code the same way on every node.',
+    prims:[
+      ['KECCAK256 opcode','storage slots, mappings, IDs','ok'],
+      ['ecrecover precompile','permits, multisigs','broken'],
+      ['bn254 pairing · EIP-196/197','verifies zk-SNARKs · flagged insecure Dec 2026','broken'],
+      ['BLS12-381 ops · EIP-2537','signature and proof checks','broken'],
+      ['SHA-256 · RIPEMD-160 · BLAKE2','cross-chain hashing','ok']],
+    q:['exposed','The engine is hash-based and should survive. Its curve precompiles are vulnerable, and every contract leaning on them inherits that. One is already in doubt: on Dec 6, 2026 the Ethereum Foundation said to treat bn254 as insecure even against ordinary computers.'],
+    ai:['high','AI agents already find and exploit contract bugs on their own. Code is the soft spot, not the cipher.'],
+    fix:'Post-quantum signature precompiles are on the roadmap. Move proofs off bn254. Point the same AI at audits and formal verification.' },
+  { id:'state', name:'State trie', layer:'exec', layerName:'Execution layer', pos:[6.5,0,6.5], labelY:4.5,
+    what:'Every balance and contract, hashed into one root.',
+    prims:[
+      ['Keccak-256 Merkle Patricia Trie','commits to all state','ok'],
+      ['Merkle proofs','prove one account against the root','ok']],
+    q:['safe','Hashes only. Grover’s algorithm would still leave about 128 bits of security.'],
+    ai:['low','Nothing here to trick. Risk lives in client code, not the tree.'],
+    fix:'Proposed move to a binary hash tree (EIP-7864, still a draft with no fork date). Verkle trees were set aside because they rely on elliptic curves.' },
+  { id:'rollups', name:'Rollups & ZK proofs', layer:'edge', layerName:'Layer 2', pos:[14,0,6.5], labelY:5.4, cy:3.1,
+    what:'Run transactions off-chain, then prove the result to Ethereum.',
+    prims:[
+      ['Groth16 / PLONK-KZG · bn254','validity proofs · flagged insecure Dec 2026','broken'],
+      ['STARKs · FRI over hashes','validity proofs','ok'],
+      ['Poseidon · Keccak','hashing inside circuits','ok'],
+      ['Sequencer and upgrade keys · ECDSA','who can push blocks and code','broken']],
+    q:['critical','Pairing-based SNARKs could be forged, and a fake proof would mint fake withdrawals. STARKs are expected to hold. bn254 did not wait for quantum: the Ethereum Foundation warned on Dec 6, 2026 to treat it as insecure today, and told rollups and bridges to re-check their defences.'],
+    ai:['high','Circuit bugs are subtle, and AI is getting good at finding them. Upgrade multisigs invite social engineering.'],
+    fix:'Hash-based proofs end to end. Many stacks prove with a STARK, then wrap it in a SNARK for cheap gas. That wrapper is the weak link.' },
+  { id:'p2p', name:'Node network', layer:'edge', layerName:'Networking', pos:[-15,0,-6.5], labelY:3.2,
+    what:'Thousands of nodes gossip blocks and transactions.',
+    prims:[
+      ['ECDH · secp256k1 (RLPx, discv5)','execution-side handshake','broken'],
+      ['Noise · X25519 (libp2p)','consensus-side handshake','broken'],
+      ['AES-256-CTR · AES-GCM · ChaCha20','encrypts each link','ok'],
+      ['ENR signatures · secp256k1','node identity','broken']],
+    q:['exposed','Handshakes and node IDs are vulnerable, but the traffic is public anyway. The risk is impersonation and eclipse attacks.'],
+    ai:['medium','AI fuzzing finds client bugs faster. One bug in a majority client can halt or split the chain.'],
+    fix:'Hybrid handshakes (ML-KEM + X25519). Client diversity blunts any single bug.' },
+  { id:'validators', name:'Validators', layer:'cons', layerName:'Consensus layer', pos:[-6,0,-6.5], labelY:4.4,
+    what:'Staked keys that propose blocks and vote on them.',
+    prims:[
+      ['BLS12-381 signatures','every proposal and vote','broken'],
+      ['BLS aggregation','thousands of votes → one signature','broken'],
+      ['EIP-2333 · HKDF-SHA256','derives validator keys','ok'],
+      ['Keystore · scrypt + AES-128-CTR','encrypts keys on disk','weak']],
+    q:['critical','Forged BLS signatures would let an attacker vote as anyone: fake finality and mass slashing.'],
+    ai:['medium','Operators are the target: phished keys, poisoned client updates, AI-found bugs in signing code.'],
+    fix:'leanXMSS: hash-based signatures of about 3,000 bytes against 96 for BLS, compressed by a small zkVM (leanVM). Tested on three devnets since Nov 2026. The latest, pq-devnet-2 (Dec 8), runs 65,536 validators on 182 nodes. Not on mainnet.' },
+  { id:'randao', name:'RANDAO', layer:'cons', layerName:'Consensus layer', pos:[1.5,0,-6.5], labelY:3.9,
+    what:'Shared randomness that picks proposers and committees.',
+    prims:[
+      ['BLS signature reveal','each proposer’s secret input','broken'],
+      ['SHA-256 + XOR mix','folds reveals into one seed','ok'],
+      ['Swap-or-not shuffle · SHA-256','assigns committees','ok']],
+    q:['exposed','Reveals are BLS signatures. With stolen keys an attacker could compute them early and steer who proposes next.'],
+    ai:['low','Pure math. Little for AI to grab.'],
+    fix:'Rides on the validator signature upgrade.' },
+  { id:'blobs', name:'Blobs & data availability', layer:'cons', layerName:'Consensus layer', pos:[9,0,-6.5], labelY:4.2,
+    what:'Cheap data space for rollups, checked by sampling.',
+    prims:[
+      ['KZG commitments · BLS12-381','fingerprint of each blob','broken'],
+      ['Trusted setup · 141k contributors','the buried secret behind KZG','broken'],
+      ['Reed-Solomon coding · PeerDAS','rebuild a blob from half its cells','ok']],
+    q:['critical','Shor’s algorithm could recover the setup’s secret. Then anyone could “prove” data that was never published.'],
+    ai:['low','Math-heavy with little human surface. Watch the sampling code.'],
+    fix:'Replace KZG with hash-based commitments, the direction the Ethereum Foundation named in Nov 2026. No design is final.' },
+  { id:'chain', name:'Blockchain', layer:'cons', layerName:'Both layers', pos:[1.3,0,0], labelY:2.6, cy:0.95, sx:4.7, r:1.9,
+    what:'Blocks linked by hashes, finalized by validator votes.',
+    prims:[
+      ['Keccak-256','execution block hash, tx and receipt roots','ok'],
+      ['SHA-256 · SSZ Merkle roots','beacon block roots','ok'],
+      ['Casper FFG finality','two-thirds of stake signs with BLS','broken']],
+    q:['safe','Hash links are expected to hold, so history stays put. Finality is only as strong as the validator signatures behind it.'],
+    ai:['low','Nothing to trick. Attacks go around the chain, not through it.'],
+    fix:'Keep 256-bit hashes. Fix finality by fixing validator signatures.' },
+  { id:'light', name:'Light clients & bridges', layer:'edge', layerName:'Edge', pos:[17.5,0,-0.5], labelY:3.6,
+    what:'Follow the chain from headers alone. Move assets between chains.',
+    prims:[
+      ['Sync committee · 512 BLS keys','signs each header','broken'],
+      ['Merkle proofs · SHA-256, Keccak','prove state against a header','ok'],
+      ['Bridge multisigs / MPC · ECDSA','release locked funds','broken']],
+    q:['critical','A forged committee signature would let an attacker hand a bridge a fake header, and it would release real funds.'],
+    ai:['high','Bridges are the biggest heists on record: stolen keys and logic bugs, both within AI’s reach.'],
+    fix:'Post-quantum committee signatures, or hash-based ZK proofs of the whole consensus.' },
+];
+const BY_ID = Object.fromEntries(COMPONENTS.map(c=>[c.id,c]));
+const VERDICT = { broken:['at risk','--crit'], ok:['safe','--safe'], weak:['weakened','--warn'] };
+const QL = { critical:['at risk','--crit'], exposed:['exposed','--warn'], safe:['safe','--safe'] };
+const AL = { high:['high','--crit'], medium:['medium','--warn'], low:['low','--safe'] };
+const LAYER_VAR = { exec:'--exec', cons:'--cons', edge:'--edge' };
+const SHORT = {wallets:'Wallets',mempool:'Mempool',evm:'EVM',state:'State',rollups:'Rollups',p2p:'Nodes',validators:'Validators',randao:'RANDAO',blobs:'Blobs',chain:'Chain',light:'Bridges'};
+
+let mode='today', selected='wallets';
+const $ = id => document.getElementById(id);
+
+function renderPanel(){
+  const c = BY_ID[selected];
+  $('p-layer').textContent = c.layerName; $('p-layer').style.setProperty('--c',`var(${LAYER_VAR[c.layer]})`);
+  $('p-name').textContent = c.name; $('p-what').textContent = c.what;
+  const ul = $('p-prims'); ul.textContent='';
+  for(const [n,j,v] of c.prims){
+    const li=document.createElement('li');
+    const a=document.createElement('span'); a.className='pn'; a.textContent=n;
+    const b=document.createElement('span'); b.className='pj'; b.textContent=j;
+    const t=document.createElement('span'); t.className='pv'; t.textContent=VERDICT[v][0]; t.style.setProperty('--c',`var(${VERDICT[v][1]})`);
+    li.append(a,t,b); ul.append(li);
+  }
+  const fill=(el,map,[lvl,text])=>{
+    el.style.setProperty('--c',`var(${map[lvl][1]})`);
+    const p=el.querySelector('.pill'); p.textContent=''; const d=document.createElement('i'); d.className='dot'; p.append(d, map[lvl][0]);
+    el.querySelector('p').textContent=text; };
+  fill($('p-q'),QL,c.q); fill($('p-ai'),AL,c.ai);
+  $('p-fix').textContent=c.fix;
+  $('panel').scrollTop=0;
+}
+function renderLegend(){
+  const L=$('legend'); L.textContent='';
+  const add=(v,text)=>{const s=document.createElement('span');const i=document.createElement('i');i.style.setProperty('--c',`var(${v})`);s.append(i,text);L.append(s);};
+  if(mode==='today'){ add('--exec','Execution layer'); add('--cons','Consensus layer'); add('--edge','Around the chain'); }
+  else{
+    const map = mode==='quantum'?QL:AL, key = mode==='quantum'?'q':'ai';
+    const names = mode==='quantum' ? {critical:'At risk: funds or consensus',exposed:'Exposed: limited damage',safe:'Safe'} : {high:'High exposure',medium:'Medium',low:'Low'};
+    for(const lvl of Object.keys(map)) add(map[lvl][1], `${names[lvl]} · ${COMPONENTS.filter(c=>c[key][0]===lvl).length}`);
+  }
+}
+
+/* ---------- 3D scene ---------- */
+const stage=$('stage'), labelsEl=$('labels');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const hex = n => new THREE.Color(css(n)).getHex();
+let scene3d=null;
+
+function initScene(){
+  const C={ bg:hex('--bg'), exec:hex('--exec'), cons:hex('--cons'), edge:hex('--edge'), crit:hex('--crit'), warn:hex('--warn'), safe:hex('--safe'), body:0x2a3166, dark:0x151a3a, white:0xffffff };
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  stage.prepend(renderer.domElement);
+  const scene=new THREE.Scene(); scene.background=new THREE.Color(C.bg); scene.fog=new THREE.Fog(C.bg,50,140);
+  const camera=new THREE.PerspectiveCamera(38,1,0.1,400);
+  const controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true; controls.dampingFactor=.08; controls.maxPolarAngle=1.42; controls.minDistance=10; controls.maxDistance=140; controls.target.set(0.8,0.8,0);
+  let userMoved=false; controls.addEventListener('start',()=>userMoved=true);
+  const hemi=new THREE.HemisphereLight(0xcfd6ff,0x0b0e1c,1.0); scene.add(hemi);
+  const sun=new THREE.DirectionalLight(0xffffff,.75); sun.position.set(8,20,14); scene.add(sun);
+
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const ease=k=>k*k*(3-2*k), clamp01=k=>Math.max(0,Math.min(1,k));
+  const std=(color,em=0,ei=.6,o={})=>new THREE.MeshStandardMaterial(Object.assign({color,emissive:em,emissiveIntensity:ei,roughness:.5,metalness:.2},o));
+  const basic=(color,o={})=>new THREE.MeshBasicMaterial(Object.assign({color},o));
+  const mesh=(geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);return m;};
+  const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,255,255,.4)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+  const glowMat=(color,opacity=1)=>new THREE.SpriteMaterial({map:glowTex,color,opacity,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true});
+  const glow=(color,size,opacity)=>{const s=new THREE.Sprite(glowMat(color,opacity));s.scale.setScalar(size);return s;};
+  const lineSeg=(pts,color,opacity=.5)=>new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color,transparent:true,opacity}));
+  const wpos=(id,x=0,y=0,z=0)=>{const p=BY_ID[id].pos;return V(p[0]+x,p[1]+y,p[2]+z);};
+
+  /* theme: every material remembers its dark-theme colour and blending (userData.base / .blend).
+     Light theme swaps additive glow for normal blending, darkens unlit colours and pale lit ones so they read on a pale ground. */
+  let light=false; const _c=new THREE.Color(), _h={h:0,s:0,l:0};
+  function themeMat(m){
+    if(!m||!m.color) return m; const u=m.userData;
+    if(u.base===undefined){ u.base=m.color.getHex(); u.blend=m.blending; }
+    m.blending = light&&u.blend===THREE.AdditiveBlending ? THREE.NormalBlending : u.blend;
+    if(!light) m.color.setHex(u.base);
+    else if(u.lightHex!==undefined) m.color.setHex(u.lightHex);
+    else { _c.setHex(u.base).getHSL(_h); const lit=m.isMeshStandardMaterial;
+      if(lit){ if(_h.l>.7) _c.setHSL(_h.h,Math.max(_h.s,.55),.56); }
+      else if(_h.s<.2&&_h.l>.8) _c.setHex(0x2a3166);
+      else if(_h.l>.46) _c.setHSL(_h.h,Math.min(1,_h.s*1.1),.46);
+      m.color.copy(_c); }
+    m.needsUpdate=true; return m; }
+  function applyTheme(on){ if(on!==undefined) light=on;
+    const bg=light?0xeef0f8:C.bg; scene.background.setHex(bg); scene.fog.color.setHex(bg);
+    hemi.color.setHex(light?0xffffff:0xcfd6ff); hemi.groundColor.setHex(light?0xaab1d4:0x0b0e1c); hemi.intensity=light?1.15:1;
+    scene.traverse(o=>{ const m=o.material; if(Array.isArray(m)) m.forEach(themeMat); else themeMat(m); });
+    for(const k in matCache){ themeMat(matCache[k].m); themeMat(matCache[k].g); } }
+
+  /* tintables: parts that recolor in the quantum view (broken → red, sound → green) */
+  const tint=[]; const T=(mat,broken)=>{tint.push({mat,broken,base:mat.color.getHex(),em:mat.emissive?mat.emissive.getHex():null});return mat;};
+
+  /* ground: two layer slabs with names painted on */
+  function slab(cx,cz,w,d,color,text){
+    const g=new THREE.Group(); g.position.set(cx,-.2,cz);
+    { const sm=basic(new THREE.Color(0x0f1330).lerp(new THREE.Color(color),.06).getHex()); sm.userData.lightHex=new THREE.Color(0xffffff).lerp(new THREE.Color(color),.1).getHex(); g.add(mesh(new THREE.BoxGeometry(w,.3,d),sm)); }
+    const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w,.3,d)),new THREE.LineBasicMaterial({color,transparent:true,opacity:.55})); g.add(e);
+    const pts=[]; for(let x=-w/2+1;x<w/2;x+=1) pts.push(V(x,.16,-d/2),V(x,.16,d/2)); for(let z=-d/2+1;z<d/2;z+=1) pts.push(V(-w/2,.16,z),V(w/2,.16,z));
+    g.add(lineSeg(pts,color,.07));
+    const cv=document.createElement('canvas'); cv.width=1024; cv.height=96; const tex=new THREE.CanvasTexture(cv);
+    const draw=()=>{const x=cv.getContext('2d');x.clearRect(0,0,1024,96);x.font='500 54px "Space Grotesk", sans-serif';x.fillStyle='#'+new THREE.Color(color).getHexString();x.textBaseline='middle';
+      let px=4; for(const ch of text.toUpperCase()){x.fillText(ch,px,50);px+=x.measureText(ch).width+9;} tex.needsUpdate=true;};
+    draw(); if(document.fonts&&document.fonts.load) document.fonts.load('500 54px "Space Grotesk"').then(draw).catch(()=>{});
+    const pl=mesh(new THREE.PlaneGeometry(9,.84),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.75,depthWrite:false}),-w/2+5,.17,d/2-.75); pl.rotation.x=-Math.PI/2; g.add(pl);
+    scene.add(g);
+  }
+  slab(-1,6.5,23,7.4,C.exec,'Execution layer');
+  slab(1.5,-6.5,23,7.4,C.cons,'Consensus layer');
+  // far ground dots for depth
+  { const n=500,pos=new Float32Array(n*3); for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*140;pos[i*3+1]=-.4;pos[i*3+2]=(Math.random()-.5)*110;}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x39427c,size:.14,transparent:true,opacity:.8}))); }
+
+  /* ---------- effects: flying packets and ripples ---------- */
+  const packets=[], ripples=[], matCache={};
+  const pGeo={box:new THREE.BoxGeometry(.26,.26,.26), orb:new THREE.SphereGeometry(.17,12,10), gem:new THREE.OctahedronGeometry(.22), big:new THREE.BoxGeometry(.6,.3,.6)};
+  const bez=(a,b,h)=>{const m=a.clone().add(b).multiplyScalar(.5);m.y+=h;return new THREE.QuadraticBezierCurve3(a,m,b);};
+  function emit(a,b,o={}){
+    const color=o.color??C.white, key=color+'';
+    const mm=matCache[key]||(matCache[key]={m:themeMat(basic(color)),g:themeMat(glowMat(color,.7))});
+    const g=new THREE.Group(); g.add(new THREE.Mesh(pGeo[o.shape||'box'],mm.m)); const s=new THREE.Sprite(mm.g); s.scale.setScalar(o.glow??1.1); g.add(s);
+    g.visible=false; scene.add(g);
+    packets.push({g,curve:bez(a,b,o.h??2.5),t:-(o.delay||0),dur:o.dur||1.2,done:o.onDone});
+  }
+  const ringGeo=new THREE.RingGeometry(.86,1,40);
+  function ripple(p,color,size=1.6,dur=.9,flat=true){
+    const m=mesh(ringGeo,themeMat(basic(color,{transparent:true,opacity:.9,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false})),p.x,p.y,p.z);
+    if(flat) m.rotation.x=-Math.PI/2; scene.add(m); ripples.push({m,t:0,dur,size,flat});
+  }
+  // faint dashed guides so the routes read even between packets
+  function guide(a,b,h,color){
+    const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(bez(a,b,h).getPoints(36)),new THREE.LineDashedMaterial({color,dashSize:.22,gapSize:.3,transparent:true,opacity:.28}));
+    l.computeLineDistances(); scene.add(l);
+  }
+
+  /* ---------- component models ---------- */
+  const comps={};  // id -> {group, update, pad, shield, swarm}
+  const hits=[];
+  function base(c){
+    const g=new THREE.Group(); g.position.set(...c.pos); scene.add(g);
+    let pad;
+    if(c.id==='chain'){
+      const w=12.6,d=1.5; pad=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([V(-w,.02,-d),V(w,.02,-d),V(w,.02,d),V(-w,.02,d)]),new THREE.LineBasicMaterial({color:C.cons,transparent:true,opacity:.5}));
+      const hit=mesh(new THREE.BoxGeometry(w*2,2.2,2.6),basic(0,{transparent:true,opacity:0,depthWrite:false}),0,1,0); hit.userData.id=c.id; g.add(hit); hits.push(hit);
+    } else {
+      pad=mesh(new THREE.RingGeometry(2.25,2.36,56),basic(C.edge,{transparent:true,opacity:.6,side:THREE.DoubleSide}),0,.03,0); pad.rotation.x=-Math.PI/2;
+      const hit=mesh(new THREE.CylinderGeometry(2.3,2.3,(c.labelY||4),12),basic(0,{transparent:true,opacity:0,depthWrite:false}),0,(c.labelY||4)/2,0); hit.userData.id=c.id; g.add(hit); hits.push(hit);
+    }
+    g.add(pad);
+    return comps[c.id]={c,group:g,pad,update:()=>{}};
+  }
+  COMPONENTS.forEach(base);
+
+  // --- users & wallets
+  const keyMat=T(std(0xffe9a8,0xffc94d,.9),true);
+  const walletKeys=[];
+  { const g=comps.wallets.group, bodyM=std(C.body,C.edge,.12), headM=std(0xcfd5ff,C.edge,.25);
+    [[-1,.7],[.95,-.2],[-.15,-1.15]].forEach(([x,z],i)=>{
+      const f=new THREE.Group(); f.position.set(x,0,z);
+      f.add(mesh(new THREE.CylinderGeometry(.26,.4,1.05,14),bodyM,0,.55,0), mesh(new THREE.SphereGeometry(.27,16,12),headM,0,1.38,0));
+      const k=new THREE.Group(); k.add(mesh(new THREE.TorusGeometry(.15,.05,8,18),keyMat), mesh(new THREE.BoxGeometry(.42,.07,.07),keyMat,.34,0,0), mesh(new THREE.BoxGeometry(.07,.16,.07),keyMat,.42,-.09,0), mesh(new THREE.BoxGeometry(.07,.12,.07),keyMat,.53,-.07,0));
+      k.add(glow(0xffc94d,.9,.5)); k.position.y=2.25; f.add(k); g.add(f); walletKeys.push({k,x,z});
+    });
+    // a phone wallet
+    const ph=mesh(new THREE.BoxGeometry(.5,.85,.07),std(0x1b2046,C.exec,.5),1.1,.75,.9); ph.rotation.set(-.3,-.5,0); g.add(ph);
+    comps.wallets.update=t=>walletKeys.forEach((w,i)=>{w.k.rotation.y=t*1.4+i*2;w.k.position.y=2.25+Math.sin(t*2+i*1.7)*.09;});
+  }
+  // --- mempool
+  { const g=comps.mempool.group, cubes=[], m=T(std(0xbfeaff,C.exec,.7),true), geo=new THREE.BoxGeometry(.24,.24,.24);
+    g.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.1,2.6,3.1)),new THREE.LineBasicMaterial({color:C.exec,transparent:true,opacity:.3})).translateY(1.6));
+    g.add(mesh(new THREE.BoxGeometry(3.1,2.6,3.1),basic(C.exec,{transparent:true,opacity:.04,depthWrite:false}),0,1.6,0));
+    for(let i=0;i<26;i++){const c=mesh(geo,m);c.userData={x:(Math.random()-.5)*2.5,y:.6+Math.random()*2,z:(Math.random()-.5)*2.5,p:Math.random()*9,s:.5+Math.random()};g.add(c);cubes.push(c);}
+    comps.mempool.update=t=>cubes.forEach(c=>{const u=c.userData;c.position.set(u.x+Math.sin(t*u.s*.6+u.p)*.18,u.y+Math.sin(t*u.s+u.p)*.22,u.z+Math.cos(t*u.s*.5+u.p)*.18);c.rotation.set(t*u.s*.5,t*u.s*.7,0);});
+  }
+  // --- EVM
+  let evmPulse=0;
+  { const g=comps.evm.group;
+    g.add(mesh(new THREE.CylinderGeometry(1.45,1.7,.5,6),std(C.body,C.exec,.12),0,.25,0));
+    g.add(mesh(new THREE.CylinderGeometry(1.1,1.3,.3,6),std(0x1b2046,C.exec,.25),0,.65,0));
+    const coreM=T(std(0xd8f4ff,C.exec,.9,{flatShading:true}),false);
+    const core=mesh(new THREE.OctahedronGeometry(.72),coreM,0,2.2,0); core.scale.y=1.45; g.add(core);
+    const cg=glow(C.exec,3.4,.45); cg.position.y=2.2; g.add(cg);
+    const ringM=std(0x8fb8ff,C.exec,.6); const r1=mesh(new THREE.TorusGeometry(1.25,.045,8,48),ringM,0,2.2,0), r2=mesh(new THREE.TorusGeometry(1.05,.035,8,48),ringM,0,2.2,0); g.add(r1,r2);
+    // precompile plugs around the base: curve-based ones break under Shor
+    const plugs=[1,0,0,0,1,1,0,1,1,1].map((broken,i,a)=>{const an=i/a.length*Math.PI*2;const m=T(std(0xcfe9ff,C.exec,.4),!!broken);const p=mesh(new THREE.BoxGeometry(.26,.34,.26),m,Math.cos(an)*1.95,.36,Math.sin(an)*1.95);p.rotation.y=-an;g.add(p);return p;});
+    comps.evm.update=(t,dt)=>{core.rotation.y=t*.9;r1.rotation.set(Math.PI/2+Math.sin(t*.7)*.5,t*.6,0);r2.rotation.set(t*.8,Math.PI/2+Math.cos(t*.5)*.6,0);
+      evmPulse=Math.max(0,evmPulse-dt*1.6); coreM.emissiveIntensity=.8+evmPulse*1.6; cg.scale.setScalar(3.4+evmPulse*2);
+      const on=Math.floor(t*2.5)%plugs.length; plugs.forEach((p,i)=>{p.material.emissiveIntensity=i===on?1.6:.35;p.position.y=i===on?.46:.36;});};
+  }
+  // --- state trie
+  const trie={nodes:[],paths:[],pulses:[]};
+  { const g=comps.state.group, segs=[], geo=new THREE.SphereGeometry(1,14,10);
+    const node=(x,y,z,r)=>{const m=T(std(0xbfeaff,C.exec,.25),false);const n=mesh(geo,m,x,y,z);n.scale.setScalar(r);n.userData.heat=0;g.add(n);trie.nodes.push(n);return n;};
+    const root=node(0,3.45,0,.3);
+    for(let a=0;a<3;a++){const an=a*Math.PI*2/3+.5;const p=node(Math.cos(an)*.95,2.3,Math.sin(an)*.95,.21);segs.push(root.position,p.position);
+      for(let b=0;b<3;b++){const a2=an+(b-1)*.62;const l=node(Math.cos(a2)*1.8,1.15,Math.sin(a2)*1.8,.15);segs.push(p.position,l.position);
+        const leaf=mesh(new THREE.BoxGeometry(.3,.2,.3),std(C.body,C.exec,.2),l.position.x,.25,l.position.z);g.add(leaf);segs.push(l.position,leaf.position);trie.paths.push([l,p,root]);}}
+    g.add(lineSeg(segs,C.exec,.55)); const rg=glow(C.exec,1.6,.6); rg.position.copy(root.position); g.add(rg);
+    comps.state.update=(t,dt)=>{
+      trie.pulses=trie.pulses.filter(p=>{const k=Math.floor((t-p.t0)/.28);if(k>p.k&&k<3){p.k=k;p.path[k].userData.heat=1;}return k<3;});
+      trie.nodes.forEach(n=>{n.userData.heat=Math.max(0,n.userData.heat-dt*1.4);n.material.emissiveIntensity=.25+n.userData.heat*2.2;});
+      rg.material.opacity=.45+root.userData.heat*.5; rg.scale.setScalar(1.6+root.userData.heat*1.6);};
+    trie.fire=t=>{const p=trie.paths[Math.floor(Math.random()*trie.paths.length)];p[0].userData.heat=1;trie.pulses.push({path:p,t0:t,k:0});};
+  }
+  // --- rollups (floating layer 2)
+  { const g=comps.rollups.group, Y=2.5;
+    g.add(mesh(new THREE.BoxGeometry(3.7,.18,2.5),std(0x1b2046,C.edge,.18,{transparent:true,opacity:.9}),0,Y,0));
+    g.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.7,.18,2.5)),new THREE.LineBasicMaterial({color:C.edge,transparent:true,opacity:.7})).translateY(Y));
+    g.add(lineSeg([V(-1.7,0,-1.1),V(-1.7,Y,-1.1),V(1.7,0,-1.1),V(1.7,Y,-1.1),V(-1.7,0,1.1),V(-1.7,Y,1.1),V(1.7,0,1.1),V(1.7,Y,1.1)],C.edge,.18));
+    const bm=std(0xdfe4ff,C.edge,.45), blocks=[]; for(let i=0;i<5;i++){const b=mesh(new THREE.BoxGeometry(.42,.42,.42),bm,0,Y+.36,.55);g.add(b);blocks.push(b);}
+    const pm=T(std(0xffc7f1,0xff7bd5,.8),true); const prover=mesh(new THREE.TorusKnotGeometry(.34,.1,64,8),pm,-.2,Y+.75,-.55); g.add(prover);
+    const pg=glow(0xff7bd5,1.8,.45); pg.position.copy(prover.position); g.add(pg);
+    comps.rollups.update=t=>{blocks.forEach((b,i)=>{const k=((t*.5+i/5)%1);b.position.x=-1.5+k*3;b.scale.setScalar(Math.min(1,k*6,(1-k)*6));});prover.rotation.set(t*1.3,t*.9,0);g.children[0].position.y=Y+Math.sin(t*.9)*.05;};
+  }
+  // --- p2p nodes
+  { const g=comps.p2p.group, nodes=[], edges=[], segs=[], lm=T(basic(C.safe),true);
+    lm.emissive=null;
+    const bm=std(C.body,C.edge,.12);
+    for(let i=0;i<7;i++){const an=i/7*Math.PI*2, r=i%2?1.75:1.35, p=V(Math.cos(an)*r,.55+(i%3)*.28,Math.sin(an)*r);
+      const b=mesh(new THREE.BoxGeometry(.5,.9+(i%3)*.5,.5),bm,p.x,(.9+(i%3)*.5)/2,p.z);g.add(b);
+      for(let k=0;k<3;k++) g.add(mesh(new THREE.BoxGeometry(.3,.04,.02),lm,p.x,.3+k*.18,p.z+.26));
+      nodes.push(V(p.x,.95+(i%3)*.5,p.z));}
+    for(let i=0;i<7;i++) for(const j of [(i+1)%7,(i+3)%7]){edges.push([nodes[i],nodes[j]]);segs.push(nodes[i],nodes[j]);}
+    g.add(lineSeg(segs,C.edge,.35));
+    const pulses=[]; for(let i=0;i<7;i++){const s=glow(C.edge,.55,.95);g.add(s);pulses.push({s,e:edges[i*2],k:Math.random(),v:.6+Math.random()*.6});}
+    comps.p2p.update=(t,dt)=>pulses.forEach(p=>{p.k+=dt*p.v;if(p.k>=1){p.k=0;const from=p.e[1];const opts=edges.filter(e=>e[0]===from||e[1]===from);const e=opts[Math.floor(Math.random()*opts.length)];p.e=e[0]===from?e:[e[1],e[0]];}p.s.position.lerpVectors(p.e[0],p.e[1],p.k);});
+  }
+  // --- validators
+  const val={caps:[],tops:[],proposer:0,attest:0};
+  { const g=comps.validators.group, N=12, bm=std(C.body,C.cons,.15), beams=[];
+    const orbM=T(std(0xe4dfff,C.cons,1.1,{flatShading:true}),true); const orb=mesh(new THREE.IcosahedronGeometry(.36,0),orbM,0,3.1,0); g.add(orb);
+    const og=glow(C.cons,2.2,.5); og.position.y=3.1; g.add(og);
+    for(let i=0;i<N;i++){const an=i/N*Math.PI*2, x=Math.cos(an)*1.75, z=Math.sin(an)*1.75, h=.9+((i*7)%5)*.12;
+      g.add(mesh(new THREE.CylinderGeometry(.2,.26,h,6),bm,x,h/2,z));
+      const cm=T(std(0xe4dfff,C.cons,.5),true); const cap=mesh(new THREE.SphereGeometry(.13,12,10),cm,x,h+.1,z); g.add(cap); val.caps.push(cap); val.tops.push(V(x,h+.1,z));
+      const bl=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(x,h+.1,z),V(0,3.1,0)]),new THREE.LineBasicMaterial({color:C.cons,transparent:true,opacity:0,blending:THREE.AdditiveBlending})); g.add(bl); beams.push(bl);}
+    g.add(mesh(new THREE.RingGeometry(1.4,1.46,48),basic(C.cons,{transparent:true,opacity:.25,side:THREE.DoubleSide}),0,.04,0).rotateX(-Math.PI/2));
+    comps.validators.update=(t,dt)=>{val.attest=Math.max(0,val.attest-dt*1.1);
+      beams.forEach((b,i)=>{const k=clamp01(val.attest*1.6-i/N*.6);b.material.opacity=Math.sin(k*Math.PI)*.9;});
+      val.caps.forEach((c,i)=>{const p=i===val.proposer;c.material.emissiveIntensity=p?2.4:.45+Math.sin(t*2+i)*.1;c.scale.setScalar(p?1.9+Math.sin(t*6)*.2:1);});
+      orb.rotation.set(t*.7,t,0);orb.scale.setScalar(1+val.attest*.5);og.scale.setScalar(2.2+val.attest*2);orb.position.y=og.position.y=3.1+Math.sin(t*1.5)*.06;};
+  }
+  // --- RANDAO
+  const pickBeam=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0,0,0),V(0,0,0)]),new THREE.LineBasicMaterial({color:C.white,transparent:true,opacity:0,blending:THREE.AdditiveBlending})); scene.add(pickBeam); let pickHeat=0;
+  { const g=comps.randao.group, rm=std(0xcfc7ff,C.cons,.5);
+    g.add(mesh(new THREE.CylinderGeometry(.9,1.15,.35,24),std(C.body,C.cons,.15),0,.18,0));
+    const rings=[1.25,1.0,.75].map(r=>{const m=mesh(new THREE.TorusGeometry(r,.05,8,56),rm,0,2,0);g.add(m);return m;});
+    const coreM=T(std(0xffffff,C.cons,1.2,{flatShading:true}),true); const core=mesh(new THREE.IcosahedronGeometry(.33,0),coreM,0,2,0); g.add(core);
+    const cg=glow(C.cons,2.4,.5); cg.position.y=2; g.add(cg);
+    g.add(lineSeg([V(0,.35,0),V(0,.9,0)],C.cons,.6));
+    comps.randao.update=(t,dt)=>{const sp=1+pickHeat*5;rings[0].rotation.set(t*.5*sp,t*.3,0);rings[1].rotation.set(t*.4,t*.7*sp,1);rings[2].rotation.set(1,t*.6,t*.9*sp);core.rotation.set(t*2,t*1.3,0);
+      pickHeat=Math.max(0,pickHeat-dt*1.3);pickBeam.material.opacity=pickHeat*.9;cg.scale.setScalar(2.4+pickHeat*2.5);coreM.emissiveIntensity=1.2+pickHeat*2;};
+  }
+  // --- blobs
+  { const g=comps.blobs.group, cells=[], COLS=8, ROWS=4;
+    const bm=T(std(0xd9d2ff,C.cons,.55,{transparent:true,opacity:.6,roughness:.2}),true); const blob=mesh(new THREE.SphereGeometry(.72,28,20),bm,0,2.75,0); g.add(blob);
+    const seal=mesh(new THREE.TorusGeometry(.98,.03,8,48),T(std(0xffffff,C.cons,.9),true),0,2.75,0); g.add(seal);
+    const bg=glow(C.cons,2.6,.35); bg.position.y=2.75; g.add(bg);
+    const geo=new THREE.BoxGeometry(.3,.14,.3), rays=[];
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){const data=c<COLS/2; const m=T(std(data?0xd9d2ff:0x8a93c9,C.cons,.2),false); const cell=mesh(geo,m,(c-(COLS-1)/2)*.4,.3,(r-(ROWS-1)/2)*.4); cell.userData.heat=0; g.add(cell); cells.push(cell);}
+    g.add(lineSeg([V(0,.3,-1),V(0,.3,1)],C.cons,.7));
+    for(let i=0;i<4;i++){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0,0,0),V(0,0,0)]),new THREE.LineBasicMaterial({color:C.white,transparent:true,opacity:0,blending:THREE.AdditiveBlending}));g.add(l);rays.push({l,heat:0});}
+    let next=0;
+    comps.blobs.update=(t,dt)=>{blob.scale.set(1+Math.sin(t*2)*.05,1+Math.sin(t*2.6+1)*.07,1+Math.cos(t*2.2)*.05);seal.rotation.set(Math.PI/2+Math.sin(t)*.3,t*.6,0);
+      if(t>next){next=t+.35;const c=cells[Math.floor(Math.random()*cells.length)];c.userData.heat=1;const r=rays.reduce((a,b)=>a.heat<b.heat?a:b);r.heat=1;const p=r.l.geometry.attributes.position;p.setXYZ(0,c.position.x,.4,c.position.z);p.setXYZ(1,(Math.random()-.5)*4,4.6,(Math.random()-.5)*2+1.5);p.needsUpdate=true;}
+      cells.forEach(c=>{c.userData.heat=Math.max(0,c.userData.heat-dt*1.2);c.material.emissiveIntensity=.2+c.userData.heat*2.2;c.position.y=.3+c.userData.heat*.12;});
+      rays.forEach(r=>{r.heat=Math.max(0,r.heat-dt*1.6);r.l.material.opacity=r.heat*.55;});};
+  }
+  // --- blockchain
+  const SP=2.7, X0=-9.5, NB=9, HEAD=V(X0+8*SP,.95,0);
+  const chain={blocks:[],offset:0};
+  { const lg=new THREE.CylinderGeometry(.07,.07,SP-1.5,8), half=new THREE.BoxGeometry(1.5,.72,1.5), eg=new THREE.EdgesGeometry(new THREE.BoxGeometry(1.5,1.5,1.5)), sg=new THREE.TorusGeometry(.42,.06,8,28);
+    for(let i=0;i<NB;i++){const g=new THREE.Group();
+      const em=std(0x1d3c5c,C.exec,.4), cm=std(0x2d2a66,C.cons,.4);
+      g.add(mesh(half,em,0,-.375,0),mesh(half,cm,0,.375,0));
+      const ed=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:C.edge,transparent:true,opacity:.5})); g.add(ed);
+      const link=mesh(lg,std(0x8f98d6,C.edge,.5),-SP/2,0,0); link.rotation.z=Math.PI/2; g.add(link);
+      const seal=mesh(sg,std(0xffffff,C.safe,1.2),0,.86,0); seal.rotation.x=Math.PI/2; g.add(seal);
+      g.userData={em,cm,ed,seal,link,fin:0,s:i<8?1:0}; scene.add(g); chain.blocks.push(g);}
+    comps.chain.update=(t,dt)=>chain.blocks.forEach((b,i)=>{const u=b.userData;
+      b.position.set(X0+i*SP+chain.offset,.95,0);
+      const fade=i===0?clamp01(1+chain.offset/SP*1.4):1; const s=u.s*fade; b.scale.setScalar(Math.max(.001,s)); b.visible=s>.01;
+      const target=i<=4?1:0; u.fin+=(target-u.fin)*Math.min(1,dt*3);
+      u.em.emissiveIntensity=.25+u.fin*.55; u.cm.emissiveIntensity=.25+u.fin*.55; u.ed.material.opacity=.3+u.fin*.5; u.seal.scale.setScalar(Math.max(.001,u.fin)); u.link.visible=i>0;});
+  }
+  // --- light clients & bridges
+  let headerHeat=0;
+  { const g=comps.light.group;
+    const phone=new THREE.Group(); phone.position.set(-.9,1.25,.3); phone.rotation.set(-.15,.5,0);
+    phone.add(mesh(new THREE.BoxGeometry(.85,1.5,.09),std(0x1b2046,C.edge,.2)));
+    const bars=[]; const sm=T(std(0xdfe4ff,C.edge,.8),true); for(let i=0;i<4;i++){const b=mesh(new THREE.BoxGeometry(.6-i*.08,.12,.02),sm.clone(),-(i*.04),.45-i*.26,.055);phone.add(b);bars.push(b);tint.push({mat:b.material,broken:true,base:b.material.color.getHex(),em:b.material.emissive.getHex()});}
+    g.add(phone); g.add(mesh(new THREE.CylinderGeometry(.5,.6,.2,20),std(C.body,C.edge,.12),-.9,.1,.3));
+    // bridge to another chain
+    const A=V(-.2,.25,.1),B=V(1.9,.25,-1.5), curve=bez(A,B,1.5), pm=std(0x8f98d6,C.edge,.4);
+    for(let i=0;i<=10;i++){const p=curve.getPoint(i/10);const s=mesh(new THREE.BoxGeometry(.2,.07,.34),pm,p.x,p.y,p.z);s.lookAt(curve.getPoint(Math.min(1,i/10+.01)).add(V(0,0,0)));g.add(s);}
+    const other=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.8,.8,.8)),new THREE.LineBasicMaterial({color:0xff7bd5,transparent:true,opacity:.8})); other.position.set(1.9,.75,-1.5); g.add(other);
+    g.add(mesh(new THREE.BoxGeometry(.8,.8,.8),basic(0xff7bd5,{transparent:true,opacity:.1,depthWrite:false}),1.9,.75,-1.5));
+    const tok=glow(0xffc94d,.6,1); g.add(tok);
+    comps.light.update=(t,dt)=>{headerHeat=Math.max(0,headerHeat-dt*.6);bars.forEach((b,i)=>{b.material.emissiveIntensity=.4+clamp01(headerHeat*2-i*.25)*2;});
+      const k=(t*.35)%1; tok.position.copy(curve.getPoint(ease(k))).y+=.25; tok.material.opacity=Math.sin(k*Math.PI); other.rotation.y=t*.4; phone.position.y=1.25+Math.sin(t*1.3)*.05;};
+  }
+
+  /* ---------- threat overlays: shields (quantum) and swarms (AI) ---------- */
+  for(const id in comps){ const o=comps[id], c=o.c, R=c.r||2.55, sx=c.sx||1, cy=c.cy??(c.labelY*.48);
+    let geo=new THREE.IcosahedronGeometry(R,1); if(geo.index) geo=geo.toNonIndexed();
+    const pos=geo.attributes.position, basePos=pos.array.slice(), F=pos.count/3, rnd=Float32Array.from({length:F},()=>Math.random());
+    const fill=new THREE.Mesh(geo,basic(C.safe,{transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+    const wire=new THREE.Mesh(geo,basic(C.safe,{wireframe:true,transparent:true,opacity:.4,depthWrite:false}));
+    const sg=new THREE.Group(); sg.add(fill,wire); sg.position.y=cy; sg.scale.set(sx,c.id==='chain'?.75:1,c.id==='chain'?.85:1); sg.visible=false; o.group.add(sg);
+    o.shield={g:sg,fill,wire,pos,basePos,F,rnd,phase:Math.random()};
+    const sw=new THREE.Group(); sw.position.y=cy; sw.visible=false; o.group.add(sw);
+    const n={high:16,medium:7,low:1}[c.ai[0]], col={high:C.crit,medium:C.warn,low:C.safe}[c.ai[0]], sm=glowMat(col,.95), agents=[];
+    for(let i=0;i<n;i++){const s=new THREE.Sprite(sm);s.scale.setScalar(.7);sw.add(s);agents.push({s,a:Math.random()*6.28,inc:(Math.random()-.5)*2.2,v:.7+Math.random()*1.1,ph:Math.random()*6.28,dir:Math.random()<.5?-1:1});}
+    o.swarm={g:sw,agents,R,sx};
+  }
+  function setShield(o,t){
+    const s=o.shield, lvl=o.c.q[0]; if(lvl==='safe') return;
+    const arr=s.pos.array, b=s.basePos; let avg=0;
+    for(let f=0;f<s.F;f++){ let a;
+      if(lvl==='exposed') a=.1+.09*Math.sin(t*3+s.rnd[f]*30);
+      else { const ph=(t*.24+s.phase+s.rnd[f]*.12)%1; a = ph<.18?0 : ph<.72? ease((ph-.18)/.54)*1.7 : (1-ease((ph-.72)/.28))*1.7; }
+      a*=(.35+s.rnd[f]); avg+=a;
+      const i=f*9, nx=(b[i]+b[i+3]+b[i+6])/3, ny=(b[i+1]+b[i+4]+b[i+7])/3, nz=(b[i+2]+b[i+5]+b[i+8])/3, L=Math.hypot(nx,ny,nz)||1, dx=nx/L*a, dy=ny/L*a, dz=nz/L*a;
+      for(let v=0;v<9;v+=3){arr[i+v]=b[i+v]+dx;arr[i+v+1]=b[i+v+1]+dy;arr[i+v+2]=b[i+v+2]+dz;}
+    }
+    s.pos.needsUpdate=true; avg/=s.F;
+    if(lvl==='critical'){ s.fill.material.opacity=.16*Math.max(.25,1-avg*.5); s.wire.material.opacity=.6*Math.max(.3,1-avg*.45); }
+    else { s.wire.material.opacity=.3+.2*Math.sin(t*9+s.phase*20)*Math.sin(t*2.3); }
+  }
+  function applyMode(){
+    const lvlCol=c=> mode==='quantum'?{critical:C.crit,exposed:C.warn,safe:C.safe}[c.q[0]] : mode==='ai'?{high:C.crit,medium:C.warn,low:C.safe}[c.ai[0]] : C[c.layer];
+    for(const id in comps){const o=comps[id]; o.pad.material.color.setHex(lvlCol(o.c));
+      o.shield.g.visible=mode==='quantum'; o.swarm.g.visible=mode==='ai';
+      const col=lvlCol(o.c); o.shield.fill.material.color.setHex(col); o.shield.wire.material.color.setHex(col);
+      o.shield.pos.array.set(o.shield.basePos); o.shield.pos.needsUpdate=true; o.shield.fill.material.opacity=.09; o.shield.wire.material.opacity=.38;}
+    tint.forEach(x=>{const q=mode==='quantum'; x.mat.color.setHex(q?(x.broken?0xffc2c7:0xc9ffe6):x.base); if(x.em!==null&&x.mat.emissive) x.mat.emissive.setHex(q?(x.broken?C.crit:C.safe):x.em);});
+    const keep=m=>{ if(m.userData.blend===undefined) m.userData.blend=m.blending; m.userData.base=m.color.getHex(); };
+    tint.forEach(x=>keep(x.mat)); for(const id in comps){const o=comps[id]; keep(o.pad.material); keep(o.shield.fill.material); keep(o.shield.wire.material);}
+    applyTheme();
+  }
+
+  /* ---------- routes and the slot clock ---------- */
+  const P={ wal:wpos('wallets',0,2.3,0), mem:wpos('mempool',0,1.6,0), evm:wpos('evm',0,2.2,0), st:wpos('state',0,3.45,0), val:wpos('validators',0,3.1,0),
+    rnd:wpos('randao',0,2,0), blob:wpos('blobs',0,2.75,0), l2:wpos('rollups',0,3.2,0), lc:wpos('light',-.9,1.6,.3), p2p:wpos('p2p',0,1.6,0), tail:V(X0+7*SP,.95,0) };
+  guide(P.wal,P.mem,2.4,C.edge); guide(P.mem,P.evm,1.8,C.exec); guide(P.evm,P.st,1.8,C.exec); guide(P.evm,HEAD,3.2,C.exec); guide(P.val,HEAD,4.2,C.cons);
+  guide(P.blob,HEAD,2.2,C.cons); guide(P.l2,P.blob,3.2,0xff7bd5); guide(P.l2,HEAD,1.2,0xff7bd5); guide(P.tail.clone().setX(HEAD.x),P.lc,2,C.edge); guide(P.p2p,P.mem,3.2,C.edge); guide(P.p2p,P.val,2.6,C.edge);
+
+  const SLOT=5.5; let slotN=-1, fired=[];
+  const EVENTS=[
+    [0.1,t=>{ val.proposer=Math.floor(Math.random()*12); pickHeat=1; const to=val.tops[val.proposer].clone().add(comps.validators.group.position); const p=pickBeam.geometry.attributes.position; p.setXYZ(0,P.rnd.x,P.rnd.y,P.rnd.z); p.setXYZ(1,to.x,to.y,to.z); p.needsUpdate=true; ripple(to,C.white,.7,.8); }],
+    [0.5,()=>{ for(let i=0;i<5;i++) emit(P.mem.clone().add(V((Math.random()-.5)*1.5,(Math.random()-.5),(Math.random()-.5)*1.5)),P.evm,{color:C.exec,h:1.8,dur:.9,delay:i*.14,onDone:()=>{evmPulse=1;}}); }],
+    [1.5,t=>{ emit(P.evm,HEAD,{color:C.exec,shape:'big',h:3.2,dur:1.0,glow:1.8}); for(let i=0;i<3;i++) emit(P.evm,P.st,{color:C.exec,shape:'orb',h:1.8,dur:.8,delay:i*.22,onDone:()=>trie.fire(clock)}); emit(P.blob,HEAD,{color:C.cons,shape:'orb',h:2.2,dur:1.0}); }],
+    [2.5,()=>{ chain.spawn=clock; ripple(HEAD.clone().setY(.1),C.white,2.2,1); }],
+    [2.9,()=>{ val.attest=1; }],
+    [3.4,()=>{ emit(P.val,HEAD,{color:C.cons,shape:'gem',h:4.2,dur:.9,glow:1.6,onDone:()=>ripple(HEAD.clone().setY(1.8),C.cons,1.5,.8)}); }],
+    [3.9,()=>{ emit(HEAD,P.lc,{color:C.edge,shape:'orb',h:2,dur:.9,onDone:()=>{headerHeat=1;ripple(P.lc,C.edge,.9,.7,false);}}); }],
+    [4.3,()=>{ chain.shift=clock; }],
+  ];
+  let clock=0, txNext=0, l2Next=2, gossipNext=1;
+
+  /* ---------- labels ---------- */
+  const labels=COMPONENTS.map(c=>{
+    const el=document.createElement('button'); el.type='button'; el.className='label'; el.id='label-'+c.id;
+    const b=document.createElement('b'), f=document.createElement('span'), sh=document.createElement('span'); f.className='full'; f.textContent=c.name; sh.className='short'; sh.textContent=SHORT[c.id]; el.setAttribute('aria-label',c.name); el.append(f,sh,b); el.addEventListener('click',()=>select(c.id)); labelsEl.append(el);
+    return {el,b,c,p:V(c.pos[0],c.pos[1]+c.labelY,c.pos[2])};
+  });
+  const tv=new THREE.Vector3(); let W=1,H=1;
+  function place(el,p,up){ tv.copy(p).project(camera); const vis=tv.z<1&&tv.z>-1; el.hidden=!vis; if(vis) el.style.transform=`translate(${((tv.x*.5+.5)*W).toFixed(1)}px,${((-tv.y*.5+.5)*H).toFixed(1)}px) translate(-50%,${up?'-100%':'-50%'})`; }
+  function refreshLabels(){ labels.forEach(l=>{ const [txt,v]= mode==='quantum'?QL[l.c.q[0]] : mode==='ai'?AL[l.c.ai[0]] : ['',LAYER_VAR[l.c.layer]]; l.b.textContent=txt; l.el.style.setProperty('--c',`var(${v})`); l.el.classList.toggle('sel',l.c.id===selected); l.el.setAttribute('aria-pressed',l.c.id===selected); }); }
+
+  /* ---------- picking ---------- */
+  const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(); let down=null;
+  const pick=e=>{const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(hits,false)[0];return h?h.object.userData.id:null;};
+  renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+  renderer.domElement.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){const id=pick(e);if(id)select(id);}down=null;});
+  renderer.domElement.addEventListener('pointermove',e=>{if(e.buttons===0)renderer.domElement.classList.toggle('hot',!!pick(e));});
+
+  /* ---------- sizing ---------- */
+  /* the panel floats over the stage: a layout says how far to shift the view (cR, cB) so the scene centres
+     in the uncovered area, and where the camera sits. Resizes snap to it; hiding or showing the panel eases to it. */
+  let curL=null, camTween=null;
+  function layout(){
+    const pr=document.getElementById('panel').getBoundingClientRect(), sr=stage.getBoundingClientRect();
+    const side=pr.width<W*.6, cR=side&&!('collapsed' in document.body.dataset)?-Math.max(0,pr.right-sr.left):0, cB=side?0:Math.max(0,sr.bottom-pr.top), Wf=W-Math.abs(cR), Hf=H-cB;   /* cR<0: panel covers the left */
+    const L={cR,cB,pos:null,d:0};
+    if(!userMoved){ const narrow=Wf/Hf<1.25, d=Math.max(37*H/Hf,(narrow?24.5:25)/(Math.tan(19*Math.PI/180)*Wf/H)), el=narrow?.95:.6, az=narrow?-.08:-.2, tg=controls.target;
+      L.pos=V(tg.x+d*Math.cos(el)*Math.sin(az),tg.y+d*Math.sin(el),tg.z+d*Math.cos(el)*Math.cos(az)); L.d=d; }
+    return L; }
+  function setLayout(L){ camera.setViewOffset(W,H,L.cR/2,L.cB/2,W,H); camera.updateProjectionMatrix();
+    if(L.pos&&!userMoved){ camera.position.copy(L.pos); scene.fog.near=L.d*1.15; scene.fog.far=L.d*3.2; } curL=L; }
+  function fit(){
+    W=stage.clientWidth; H=stage.clientHeight; if(!W||!H) return;
+    renderer.setSize(W,H,false); camera.aspect=W/H; camTween=null; setLayout(layout());
+  }
+  new ResizeObserver(fit).observe(stage); fit();
+  document.addEventListener('panel-toggle',()=>{ if(!curL||reduced){ fit(); return; } camTween={from:curL,to:layout(),t:0}; });
+
+  /* ---------- loop ---------- */
+  let last=performance.now();
+  function frame(now){
+    requestAnimationFrame(frame);
+    const rdt=Math.max(0,Math.min(.05,(now-last)/1000)),   /* never negative: the first frame's timestamp can predate start-up, and a backwards clock replays a slot */
+       dt=rdt*(reduced?.35:1); last=now; clock+=dt; const t=clock;
+    if(camTween){ camTween.t+=rdt/.5; const k=ease(clamp01(camTween.t)), a=camTween.from, b=camTween.to;
+      setLayout({cR:a.cR+(b.cR-a.cR)*k, cB:a.cB+(b.cB-a.cB)*k, d:a.d+(b.d-a.d)*k, pos:a.pos&&b.pos?a.pos.clone().lerp(b.pos,k):null});
+      if(camTween.t>=1) camTween=null; }
+    // slot clock
+    const n=Math.floor(t/SLOT), s=t-n*SLOT;
+    if(n!==slotN){ slotN=n; fired=EVENTS.map(()=>false);
+      if(chain.shift!==undefined){ chain.blocks.push(chain.blocks.shift()); chain.blocks[NB-2].userData.s=1; chain.blocks[NB-1].userData.s=0; chain.blocks[NB-1].userData.fin=0; chain.offset=0; chain.shift=undefined; chain.spawn=undefined; } }
+    EVENTS.forEach((e,i)=>{ if(!fired[i]&&s>=e[0]){fired[i]=true;e[1](t);} });
+    if(chain.spawn!==undefined) chain.blocks[NB-1].userData.s=ease(clamp01((t-chain.spawn)/.5));
+    if(chain.shift!==undefined) chain.offset=-SP*ease(clamp01((t-chain.shift)/1));
+    // steady traffic
+    if(t>txNext){ txNext=t+.75+Math.random()*.5; const w=walletKeys[Math.floor(Math.random()*3)], from=wpos('wallets',w.x,2.25,w.z);
+      ripple(from,0xffc94d,.5,.6,false); emit(from,P.mem.clone().add(V((Math.random()-.5),(Math.random()-.5),(Math.random()-.5))),{color:C.white,h:2.4,dur:1.3}); }
+    if(t>l2Next){ l2Next=t+4.2; emit(P.l2,P.blob,{color:0xff7bd5,shape:'orb',h:3.2,dur:1.5,glow:1.6}); emit(P.l2,HEAD,{color:0xff7bd5,shape:'gem',h:1.2,dur:1.3,delay:.3}); }
+    if(t>gossipNext){ gossipNext=t+1.6; emit(P.p2p,Math.random()<.5?P.mem:P.val,{color:C.edge,shape:'orb',h:2.8,dur:1.5,glow:.8}); }
+
+    for(const id in comps){ const o=comps[id]; o.update(t,dt);
+      const sel=id===selected; o.pad.material.opacity=sel?.75+.25*Math.sin(t*4):.45; if(id!=='chain') o.pad.scale.setScalar(sel?1.06+.03*Math.sin(t*4):1);
+      if(mode==='quantum'){ setShield(o,t); o.shield.g.rotation.y= id==='chain'?0:t*.12; }
+      if(mode==='ai'){ const sw=o.swarm; sw.agents.forEach(a=>{ a.a+=dt*a.v*a.dir; const r=sw.R*(.5+.5*Math.abs(Math.sin(t*.9*a.v+a.ph))); const x=Math.cos(a.a)*r, z=Math.sin(a.a)*r; a.s.position.set(x*sw.sx,Math.sin(a.a*1.3+a.ph)*a.inc*.7+z*Math.sin(a.inc)*.4,z*Math.cos(a.inc)); a.s.scale.setScalar(.6+.5*(1-r/sw.R)); }); }
+    }
+    for(let i=packets.length-1;i>=0;i--){ const p=packets[i]; p.t+=dt; if(p.t<0) continue; const k=p.t/p.dur;
+      if(k>=1){ scene.remove(p.g); packets.splice(i,1); p.done&&p.done(); } else { p.g.visible=true; p.g.position.copy(p.curve.getPoint(ease(k))); p.g.children[0].rotation.set(t*3,t*2,0); } }
+    for(let i=ripples.length-1;i>=0;i--){ const r=ripples[i]; r.t+=dt; const k=r.t/r.dur;
+      if(k>=1){ scene.remove(r.m); r.m.material.dispose(); ripples.splice(i,1); } else { r.m.scale.setScalar(.2+k*r.size); r.m.material.opacity=(1-k)*.9; if(!r.flat) r.m.quaternion.copy(camera.quaternion); } }
+    controls.update(); renderer.render(scene,camera);
+    labels.forEach(l=>place(l.el,l.p,true));
+  }
+  applyMode(); refreshLabels(); requestAnimationFrame(frame);
+  return {applyMode,refreshLabels,applyTheme};
+}
+
+/* ---------- wiring ---------- */
+function select(id){ selected=id; renderPanel(); scene3d&&scene3d.refreshLabels(); window.syncPill&&window.syncPill(); }
+function setMode(m){ mode=m; document.body.dataset.mode=m;
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+  renderLegend(); if(scene3d){scene3d.applyMode();scene3d.refreshLabels();} }
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+const step=d=>{const i=COMPONENTS.findIndex(c=>c.id===selected);select(COMPONENTS[(i+d+COMPONENTS.length)%COMPONENTS.length].id);};
+$('prev').addEventListener('click',()=>step(-1)); $('next').addEventListener('click',()=>step(1));
+renderPanel(); renderLegend();
+function setTheme(l){ if(l) document.body.dataset.theme='light'; else delete document.body.dataset.theme;
+  $('theme').setAttribute('aria-checked',String(l)); try{localStorage.setItem('ecm-theme',l?'light':'dark');}catch(e){}
+  scene3d&&scene3d.applyTheme(l); }
+$('theme').addEventListener('click',()=>setTheme(document.body.dataset.theme!=='light'));
+try{ if(!window.THREE) throw new Error('three.js did not load'); scene3d=initScene(); let saved=null; try{saved=localStorage.getItem('ecm-theme');}catch(e){} if(saved==='light') setTheme(true); }
+catch(err){ console.error(err); $('fallback').hidden=false; }
+</script>
+<script>
+(function(){
+  const c=document.getElementById('collapse'), panel=document.getElementById('panel');
+  /* hide/show: the card morphs between its two sizes while the details fade, and the camera eases with it */
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches; let busy=false;
+  /* the minimized pill hugs its text, so tell the layout how wide it is (the top controls sit beside it) */
+  const appEl=document.getElementById('app');
+  window.syncPill=()=>{ if('collapsed' in document.body.dataset && matchMedia('(min-width:821px)').matches) appEl.style.setProperty('--pw',Math.ceil(panel.getBoundingClientRect().width)+'px'); else appEl.style.removeProperty('--pw'); };
+  addEventListener('resize',()=>{ if(!busy) syncPill(); });
+  const setCollapsed=on=>{ if(on) document.body.dataset.collapsed=''; else delete document.body.dataset.collapsed; syncPill();
+    const lb=on?'Show details':'Hide details'; c.setAttribute('aria-label',lb); c.title=lb; c.setAttribute('aria-expanded',String(!on)); };
+  const box=()=>{ const r=panel.getBoundingClientRect(); return {w:r.width,h:r.height,r:Math.min(parseFloat(getComputedStyle(panel).borderTopLeftRadius)||0,r.height/2)}; };
+  c.addEventListener('click',()=>{ if(busy) return; const on=!('collapsed' in document.body.dataset);
+    if(still||!panel.animate){ setCollapsed(on); document.dispatchEvent(new Event('panel-toggle')); return; }
+    busy=true; const a=box(); setCollapsed(on); const b=box();
+    document.dispatchEvent(new Event('panel-toggle'));            /* camera aims at the final layout */
+    const app=document.getElementById('app'), wide=matchMedia('(min-width:821px)').matches;
+    if(on){ setCollapsed(false);                                   /* keep the details on screen while they fade out */
+      if(wide) app.style.setProperty('--pw','calc(0px - var(--pm))'); }   /* but let the title start sliding to the page centre now */
+    const D=420, E='cubic-bezier(.3,.7,.2,1)', head=panel.querySelector('.phead'), rest=[...panel.children].filter(x=>x!==head);
+    panel.style.overflow='hidden';
+    const morph=panel.animate([{width:a.w+'px',height:a.h+'px',maxHeight:'none',borderRadius:a.r+'px'},{width:b.w+'px',height:b.h+'px',maxHeight:'none',borderRadius:b.r+'px'}],{duration:D,easing:E});
+    rest.forEach(x=>x.animate(on?[{opacity:1},{opacity:0,offset:.45},{opacity:0}]:[{opacity:0},{opacity:0,offset:.4},{opacity:1}],{duration:D,easing:'ease'}));
+    head.animate(on?[{opacity:1},{opacity:1,offset:.55},{opacity:0}]:[{opacity:0},{opacity:1}],{duration:on?D:D*.6,easing:'ease'});
+    morph.onfinish=morph.oncancel=()=>{ panel.style.overflow=''; app.style.removeProperty('--pw'); if(on){ setCollapsed(true); head.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease'}); } busy=false; };
+  });
+  for(const id of ['src','key']){
+    const d=document.getElementById(id);
+    document.getElementById(id+'-open').addEventListener('click',()=>{ d.showModal ? d.showModal() : d.setAttribute('open',''); });
+    d.querySelector('.x').addEventListener('click',()=>d.close ? d.close() : d.removeAttribute('open'));
+    d.addEventListener('click',e=>{ if(e.target===d) d.close(); });
+  }
+  document.getElementById('about-open').addEventListener('click',()=>document.getElementById('key-open').click());
+})();
+</script>
+</body>
+</html>
