@@ -181,15 +181,14 @@ dialog.sheet .x:hover{color:var(--fg);border-color:var(--fg)}
 
 /* minimized panel on wide screens: a pill in the same row and height as the view and theme switches */
 @media (min-width:821px), (min-width:600px) and (max-height:500px){
-  [data-collapsed] #app{--pw:200px}
-  [data-collapsed] #panel{width:max-content;max-width:340px;height:36px;padding:0 4px 0 16px;border-radius:999px;justify-content:center;box-shadow:none;overflow:hidden}
+  [data-collapsed] #panel{width:max-content;max-width:min(340px,50vw - 124px);height:36px;padding:0 4px 0 16px;border-radius:999px;justify-content:center;box-shadow:none;overflow:hidden}
   [data-collapsed] .phead{align-items:center;gap:4px}
   [data-collapsed] .phead>div{min-width:0}
   [data-collapsed] .eyebrow{display:none}
   [data-collapsed] #panel h2{font:600 12.5px var(--body);letter-spacing:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   [data-collapsed] #collapse{border:0;width:28px;height:28px;color:var(--muted)}
   [data-collapsed] .legend{left:18px;max-width:calc(100% - 320px)}
-  [data-collapsed] .top{left:calc(var(--pw) + 16px)}   /* pill is small: centre the title on the whole page */
+  [data-collapsing] .top,[data-collapsed] .top{left:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 }
 @media (max-width:820px) and (min-height:501px), (max-width:599px){
   #app{--pm:8px}
@@ -256,7 +255,7 @@ dialog.sheet .x:hover{color:var(--fg);border-color:var(--fg)}
   #theme{width:34px;height:34px;justify-content:center}
   #theme::before,body:not([data-theme="light"]) #theme .moon,body[data-theme="light"] #theme .sun{display:none}
   #theme span{color:var(--fg)}
-  .top{display:flex;justify-content:space-between;padding-inline:10px}
+  .top{display:grid;grid-template-columns:1fr auto 1fr;padding-inline:10px}
 }
 </style>
 </head>
@@ -1165,7 +1164,7 @@ function initScene(){
 }
 
 /* ---------- wiring ---------- */
-function select(id){ selected=id; renderPanel(); scene3d&&scene3d.refreshLabels(); window.syncPill&&window.syncPill(); }
+function select(id){ selected=id; renderPanel(); scene3d&&scene3d.refreshLabels(); }
 function step(direction){
   const next=(navigation.indexOf(selected)+direction+navigation.length)%navigation.length;
   select(navigation[next]);
@@ -1193,26 +1192,21 @@ catch(err){
   }).observe(header);
   /* hide/show: the card morphs between its two sizes while the details fade, and the camera eases with it */
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches; let busy=false;
-  /* the minimized pill hugs its text, so tell the layout how wide it is (the top controls sit beside it) */
-  const appEl=document.getElementById('app');
-  window.syncPill=()=>{ if('collapsed' in document.body.dataset && matchMedia('(min-width:821px), (min-width:600px) and (max-height:500px)').matches) appEl.style.setProperty('--pw',Math.ceil(panel.getBoundingClientRect().width)+'px'); else appEl.style.removeProperty('--pw'); };
-  addEventListener('resize',()=>{ if(!busy) syncPill(); });
-  const setCollapsed=on=>{ if(on) document.body.dataset.collapsed=''; else delete document.body.dataset.collapsed; syncPill();
+  const setCollapsed=on=>{ if(on) document.body.dataset.collapsed=''; else delete document.body.dataset.collapsed;
     const lb=on?'Show details':'Hide details'; c.setAttribute('aria-label',lb); c.title=lb; c.setAttribute('aria-expanded',String(!on)); };
   const box=()=>{ const r=panel.getBoundingClientRect(); return {w:r.width,h:r.height,r:Math.min(parseFloat(getComputedStyle(panel).borderTopLeftRadius)||0,r.height/2)}; };
   c.addEventListener('click',()=>{ if(busy) return; const on=!('collapsed' in document.body.dataset);
     if(still||!panel.animate){ setCollapsed(on); document.dispatchEvent(new Event('panel-toggle')); return; }
     busy=true; const a=box(); setCollapsed(on); const b=box();
     document.dispatchEvent(new Event('panel-toggle'));            /* camera aims at the final layout */
-    const app=document.getElementById('app'), wide=matchMedia('(min-width:821px), (min-width:600px) and (max-height:500px)').matches;
-    if(on){ setCollapsed(false);                                   /* keep the details on screen while they fade out */
-      if(wide) app.style.setProperty('--pw','calc(0px - var(--pm))'); }   /* but let the title start sliding to the page centre now */
+    // Centre the title during the morph while the expanded card contents fade.
+    if(on){ document.body.dataset.collapsing=''; setCollapsed(false); }
     const D=420, E='cubic-bezier(.3,.7,.2,1)', head=panel.querySelector('.phead'), rest=[...panel.children].filter(x=>x!==head);
     panel.style.overflow='hidden';
     const morph=panel.animate([{width:a.w+'px',height:a.h+'px',maxHeight:'none',borderRadius:a.r+'px'},{width:b.w+'px',height:b.h+'px',maxHeight:'none',borderRadius:b.r+'px'}],{duration:D,easing:E});
     rest.forEach(x=>x.animate(on?[{opacity:1},{opacity:0,offset:.45},{opacity:0}]:[{opacity:0},{opacity:0,offset:.4},{opacity:1}],{duration:D,easing:'ease'}));
     head.animate(on?[{opacity:1},{opacity:1,offset:.55},{opacity:0}]:[{opacity:0},{opacity:1}],{duration:on?D:D*.6,easing:'ease'});
-    morph.onfinish=morph.oncancel=()=>{ panel.style.overflow=''; app.style.removeProperty('--pw'); if(on){ setCollapsed(true); head.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease'}); } busy=false; };
+    morph.onfinish=morph.oncancel=()=>{ panel.style.overflow=''; if(on){ setCollapsed(true); delete document.body.dataset.collapsing; head.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease'}); } busy=false; };
   });
   for(const [id,opener] of [['src','src-open'],['key','about-open']]){
     const d=document.getElementById(id);
