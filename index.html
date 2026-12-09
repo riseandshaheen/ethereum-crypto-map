@@ -284,7 +284,7 @@ dialog.sheet .x:hover{color:var(--fg);border-color:var(--fg)}
     <section><h3>Ethereum Foundation and official pages</h3><ul>
       <li><a href="https://ethereum.org/roadmap/security/quantum-resistance/" target="_blank" rel="noopener noreferrer">Post-quantum cryptography on Ethereum · ethereum.org</a><small>Roadmap per layer, candidate schemes, the end-of-2027 goal</small></li>
       <li><a href="https://pq.ethereum.org/" target="_blank" rel="noopener noreferrer">pq.ethereum.org</a><small>leanXMSS, leanVM, signature sizes, client teams</small></li>
-      <li><a href="https://blog.ethereum.org/2026/11/23/pqai-0" target="_blank" rel="noopener noreferrer">PQAI #0 · Ethereum Foundation blog, 23 Nov 2026</a><small>AI ranked more urgent than quantum; hash-based plan; 2028 and 2029 dates</small></li>
+      <li><a href="https://blog.ethereum.org/2026/11/23/pqai-0" target="_blank" rel="noopener noreferrer">PQAI #0 · Ethereum Foundation blog, 23 Nov 2026</a><small>AI bug-finding ranked more urgent than quantum; hash-based plan; 2028 and 2029 dates</small></li>
       <li><a href="https://blog.ethereum.org/2026/11/24/pqai-1" target="_blank" rel="noopener noreferrer">PQAI #1 · Ethereum Foundation blog, 24 Nov 2026</a><small>Keccak-256 as the single post-quantum hash</small></li>
       <li><a href="https://blog.ethereum.org/2026/12/06/bn254-security-warning" target="_blank" rel="noopener noreferrer">A security warning about the BN254 curve · 6 Dec 2026</a><small>bn254 flagged insecure against ordinary computers</small></li>
       <li><a href="https://ethereum.org/roadmap/verkle-trees/" target="_blank" rel="noopener noreferrer">Verkle trees · ethereum.org</a><small>Why Verkle was set aside</small></li>
@@ -294,29 +294,32 @@ dialog.sheet .x:hover{color:var(--fg);border-color:var(--fg)}
     </ul></section>
     <section><h3>Research and code</h3><ul>
       <li><a href="https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901" target="_blank" rel="noopener noreferrer">How to hard-fork to save most users’ funds in a quantum emergency · ethresear.ch, Mar 2024</a><small>Emergency recovery with a STARK proof of the seed phrase</small></li>
-      <li><a href="https://github.com/leanEthereum/leanMultisig" target="_blank" rel="noopener noreferrer">leanMultisig · code repository</a><small>leanVM signature aggregation</small></li>
+      <li><a href="https://github.com/leanEthereum/leanVM" target="_blank" rel="noopener noreferrer">leanVM · code repository</a><small>Minimal zkVM used for signature aggregation</small></li>
     </ul></section>
     <section><h3>Specs, standards and reports</h3><ul>
-      <li><a href="https://eips.ethereum.org/EIPS/eip-8141" target="_blank" rel="noopener noreferrer">EIP-8141: Frame Transaction</a><small>Frame transactions (draft)</small></li>
+      <li><a href="https://eips.ethereum.org/EIPS/eip-8141" target="_blank" rel="noopener noreferrer">EIP-8141: Frame Transaction</a><small>Frame transactions with a leanSPHINCS verifier (draft)</small></li>
+      <li><a href="https://eips.ethereum.org/EIPS/eip-8321" target="_blank" rel="noopener noreferrer">EIP-8321: Hash-Chain RANDAO</a><small>Post-quantum replacement for the BLS reveal (draft)</small></li>
       <li><a href="https://eips.ethereum.org/EIPS/eip-7864" target="_blank" rel="noopener noreferrer">EIP-7864: Unified binary tree</a><small>Binary state tree (draft)</small></li>
       <li><a href="https://eips.ethereum.org/EIPS/eip-4844" target="_blank" rel="noopener noreferrer">EIP-4844: Shard Blob Transactions</a><small>Blobs and KZG commitments</small></li>
-      <li><a href="https://ethereum.org/en/roadmap/danksharding/" target="_blank" rel="noopener noreferrer">Danksharding · ethereum.org</a><small>The KZG trusted-setup ceremony</small></li>
+      <li><a href="https://ethereum.org/roadmap/danksharding/" target="_blank" rel="noopener noreferrer">Danksharding · ethereum.org</a><small>The KZG ceremony: over 140,000 contributions</small></li>
       <li><a href="https://arxiv.org/abs/1904.05234" target="_blank" rel="noopener noreferrer">Flash Boys 2.0 · arXiv</a><small>Front-running bots on Ethereum</small></li>
       <li><a href="https://www.anthropic.com/research/smart-contracts" target="_blank" rel="noopener noreferrer">AI agents find smart contract exploits · Anthropic</a><small>AI agents exploiting contracts in simulation</small></li>
-      <li><a href="https://ethereum.org/en/developers/docs/nodes-and-clients/client-diversity/" target="_blank" rel="noopener noreferrer">Client diversity · ethereum.org</a><small>Why one majority client is a risk</small></li>
-      <li><a href="https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/" target="_blank" rel="noopener noreferrer">Hybrid key agreement for TLS 1.3 · IETF</a><small>Hybrid X25519 + ML-KEM key agreement</small></li>
+      <li><a href="https://ethereum.org/developers/docs/nodes-and-clients/client-diversity/" target="_blank" rel="noopener noreferrer">Client diversity · ethereum.org</a><small>Why one majority client is a risk</small></li>
+      <li><a href="https://datatracker.ietf.org/doc/rfc10024/" target="_blank" rel="noopener noreferrer">Hybrid key agreement for TLS 1.3 · RFC 10024</a><small>Hybrid X25519 + ML-KEM key agreement</small></li>
       <li><a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf" target="_blank" rel="noopener noreferrer">FIPS 204: ML-DSA standard · NIST</a><small>ML-DSA signature sizes (Table 2)</small></li>
+      <li><a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf" target="_blank" rel="noopener noreferrer">FIPS 205: SLH-DSA standard · NIST</a><small>Hash-based signature sizes</small></li>
+      <li><a href="https://falcon-sign.info/" target="_blank" rel="noopener noreferrer">Falcon · project page</a><small>Falcon-512 signature size</small></li>
       <li><a href="https://www.chainalysis.com/blog/cross-chain-bridge-hacks-2022/" target="_blank" rel="noopener noreferrer">Cross-chain bridge vulnerabilities · Chainalysis</a><small>Bridges as the top theft target in 2022</small></li>
       <li><a href="https://www.chainalysis.com/blog/axie-infinity-ronin-bridge-dprk-hack-seizure/" target="_blank" rel="noopener noreferrer">Ronin bridge hack and seizure · Chainalysis</a><small>Ronin bridge: over $600M via stolen keys</small></li>
       <li><a href="https://www.chainalysis.com/blog/crypto-scams-2026/" target="_blank" rel="noopener noreferrer">Crypto scams and fraud in 2025 · Chainalysis</a><small>Impersonation and AI-enabled scams</small></li>
       <li><a href="https://www.chainalysis.com/blog/address-poisoning-scam/" target="_blank" rel="noopener noreferrer">Address poisoning scams · Chainalysis</a><small>Address poisoning campaigns</small></li>
-      <li><a href="https://ethereum.org/en/developers/docs/nodes-and-clients/light-clients/" target="_blank" rel="noopener noreferrer">Light clients · ethereum.org</a><small>How light clients follow the chain</small></li>
+      <li><a href="https://ethereum.org/developers/docs/nodes-and-clients/light-clients/" target="_blank" rel="noopener noreferrer">Light clients · ethereum.org</a><small>How light clients follow the chain</small></li>
       <li><a href="https://github.com/ethereum/consensus-specs/blob/master/specs/altair/light-client/sync-protocol.md" target="_blank" rel="noopener noreferrer">Light client sync protocol · consensus specs</a><small>Sync committee BLS verification</small></li>
       <li><a href="https://eth2book.info/latest/part2/building_blocks/randomness/" target="_blank" rel="noopener noreferrer">Randomness · Upgrading Ethereum</a><small>RANDAO reveals are proposer signatures</small></li>
       <li><a href="https://github.com/ethereum/network-specs/blob/master/transport/rlpx.md" target="_blank" rel="noopener noreferrer">The RLPx Transport Protocol · network specs</a><small>Node handshake and node IDs on secp256k1</small></li>
       <li><a href="https://eprint.iacr.org/2018/236" target="_blank" rel="noopener noreferrer">Low-Resource Eclipse Attacks on Ethereum · ePrint</a><small>Eclipse attacks on Ethereum’s network</small></li>
       <li><a href="https://csrc.nist.gov/projects/post-quantum-cryptography/faqs" target="_blank" rel="noopener noreferrer">Post-quantum cryptography FAQs · NIST</a><small>Grover’s algorithm and symmetric security</small></li>
-      <li><a href="https://ethereum.org/en/zero-knowledge-proofs/" target="_blank" rel="noopener noreferrer">Zero-knowledge proofs · ethereum.org</a><small>SNARKs vs STARKs under quantum attack</small></li>
+      <li><a href="https://ethereum.org/zero-knowledge-proofs/" target="_blank" rel="noopener noreferrer">Zero-knowledge proofs · ethereum.org</a><small>SNARKs vs STARKs under quantum attack</small></li>
     </ul></section>
     <section><h3>News coverage</h3><ul>
       <li><a href="https://cointelegraph.com/news/ethereums-next-post-quantum-test-validators-clock" target="_blank" rel="noopener noreferrer">Ethereum plans post-quantum test with 65,536 validators · Cointelegraph</a><small>pq-devnet-2 plan and aims</small></li>
@@ -346,7 +349,7 @@ const COMPONENTS = [
       ['P-256 passkeys · EIP-7951','phone-secured smart accounts','broken']],
     q:['critical','Your public key goes public the first time you send. With a large enough quantum computer, Shor’s algorithm could turn it into your private key.'],
     ai:['high','No math needed. Deepfake support calls, drainer sites and address poisoning steal keys at scale.'],
-    fix:'Account abstraction lets a wallet swap ECDSA for a post-quantum scheme. Falcon, Dilithium and SPHINCS+ are being evaluated, and frame transactions (EIP-8141) are proposed for the Hegotá upgrade. Last resort, from a 2024 research post: freeze old accounts and recover with a STARK proof of your seed phrase.' },
+    fix:'Account abstraction lets a wallet swap ECDSA for a post-quantum scheme. The Ethereum Foundation’s plan is hash-based signatures, and the frame transaction draft (EIP-8141) adds a verifier for one, leanSPHINCS. No fork is set. Last resort, from a 2024 research post: freeze old accounts and recover with a STARK proof of your seed phrase.' },
   { id:'mempool', name:'Transactions & mempool', layer:'exec', layerName:'Execution layer', pos:[-8.5,0,6.5], labelY:3.9,
     what:'Signed transactions wait here, in public.',
     prims:[
@@ -355,8 +358,8 @@ const COMPONENTS = [
       ['Keccak-256','transaction ID','ok'],
       ['SHA-256 versioned hash','pins a blob to its transaction','ok']],
     q:['critical','A waiting transaction shows its public key. A fast enough quantum machine could forge a rival spend before it lands.'],
-    ai:['medium','Bots read the public queue to front-run and sandwich trades. AI makes them sharper.'],
-    fix:'Post-quantum signatures are 10–40× larger than ECDSA’s 65 bytes, so transactions need aggregation or a new format.' },
+    ai:['medium','Bots read the public queue to front-run and sandwich trades. AI is one more tool for them, not a new attack.'],
+    fix:'Post-quantum signatures are far larger than ECDSA’s 65 bytes: about 10× for Falcon, 37× for ML-DSA, and 100× or more for hash-based ones. Transactions need aggregation or a new format.' },
   { id:'evm', name:'EVM & smart contracts', layer:'exec', layerName:'Execution layer', pos:[-1,0,6.5], labelY:4.6,
     what:'Runs contract code the same way on every node.',
     prims:[
@@ -364,9 +367,10 @@ const COMPONENTS = [
       ['ecrecover precompile','permits, multisigs','broken'],
       ['bn254 pairing · EIP-196/197','verifies zk-SNARKs · flagged insecure Dec 2026','broken'],
       ['BLS12-381 ops · EIP-2537','signature and proof checks','broken'],
-      ['SHA-256 · RIPEMD-160 · BLAKE2','cross-chain hashing','ok']],
+      ['SHA-256 · BLAKE2','cross-chain hashing','ok'],
+      ['RIPEMD-160','Bitcoin-style hashing · only 160 bits','weak']],
     q:['exposed','The engine is hash-based and should survive. Its curve precompiles are vulnerable, and every contract leaning on them inherits that. One is already in doubt: on Dec 6, 2026 the Ethereum Foundation said to treat bn254 as insecure even against ordinary computers.'],
-    ai:['high','AI agents already find and exploit contract bugs on their own. Code is the soft spot, not the cipher.'],
+    ai:['high','In simulation, AI agents already find and exploit contract bugs on their own. Code is the soft spot, not the cipher.'],
     fix:'Post-quantum signature precompiles are on the roadmap. Move proofs off bn254. Point the same AI at audits and formal verification.' },
   { id:'state', name:'State trie', layer:'exec', layerName:'Execution layer', pos:[6.5,0,6.5], labelY:4.5,
     what:'Every balance and contract, hashed into one root.',
@@ -384,7 +388,7 @@ const COMPONENTS = [
       ['Poseidon · Keccak','hashing inside circuits','ok'],
       ['Sequencer and upgrade keys · ECDSA','who can push blocks and code','broken']],
     q:['critical','Pairing-based SNARKs could be forged, and a fake proof would mint fake withdrawals. STARKs are expected to hold. bn254 did not wait for quantum: the Ethereum Foundation warned on Dec 6, 2026 to treat it as insecure today, and told rollups and bridges to re-check their defences.'],
-    ai:['high','Circuit bugs are subtle, and AI is getting good at finding them. Upgrade multisigs invite social engineering.'],
+    ai:['high','Circuit bugs are subtle, and AI models already find bugs in production software faster than people can review them. Upgrade multisigs invite social engineering.'],
     fix:'Hash-based proofs end to end. Many stacks prove with a STARK, then wrap it in a SNARK for cheap gas. That wrapper is the weak link.' },
   { id:'p2p', name:'Node network', layer:'edge', layerName:'Networking', pos:[-15,0,-6.5], labelY:3.2,
     what:'Thousands of nodes gossip blocks and transactions.',
@@ -414,14 +418,14 @@ const COMPONENTS = [
       ['Swap-or-not shuffle · SHA-256','assigns committees','ok']],
     q:['exposed','Reveals are BLS signatures. With stolen keys an attacker could compute them early and steer who proposes next.'],
     ai:['low','Pure math. Little for AI to grab.'],
-    fix:'Rides on the validator signature upgrade.' },
+    fix:'Needs its own fix. RANDAO relies on BLS signatures being unique, and hash-based signatures are not. One proposal is a hash-chain commit-reveal (EIP-8321, draft).' },
   { id:'blobs', name:'Blobs & data availability', layer:'cons', layerName:'Consensus layer', pos:[9,0,-6.5], labelY:4.2,
     what:'Cheap data space for rollups, checked by sampling.',
     prims:[
       ['KZG commitments · BLS12-381','fingerprint of each blob','broken'],
-      ['Trusted setup · 141k contributors','the buried secret behind KZG','broken'],
+      ['Trusted setup · over 140,000 contributions','one-time ceremony · ethereum.org says it holds against quantum','ok'],
       ['Reed-Solomon coding · PeerDAS','rebuild a blob from half its cells','ok']],
-    q:['critical','Shor’s algorithm could recover the setup’s secret. Then anyone could “prove” data that was never published.'],
+    q:['critical','KZG relies on elliptic-curve pairings, which Shor’s algorithm could break. A forged commitment could “prove” data that was never published.'],
     ai:['low','Math-heavy with little human surface. Watch the sampling code.'],
     fix:'Replace KZG with hash-based commitments, the direction the Ethereum Foundation named in Nov 2026. No design is final.' },
   { id:'chain', name:'Blockchain', layer:'cons', layerName:'Both layers', pos:[1.3,0,0], labelY:2.6, cy:0.95, sx:4.7, r:1.9,
@@ -430,7 +434,7 @@ const COMPONENTS = [
       ['Keccak-256','execution block hash, tx and receipt roots','ok'],
       ['SHA-256 · SSZ Merkle roots','beacon block roots','ok'],
       ['Casper FFG finality','two-thirds of stake signs with BLS','broken']],
-    q:['safe','Hash links are expected to hold, so history stays put. Finality is only as strong as the validator signatures behind it.'],
+    q:['exposed','Hash links are expected to hold, so history stays put. Finality is the weak point: it is only as strong as the validator BLS signatures behind it.'],
     ai:['low','Nothing to trick. Attacks go around the chain, not through it.'],
     fix:'Keep 256-bit hashes. Fix finality by fixing validator signatures.' },
   { id:'light', name:'Light clients & bridges', layer:'edge', layerName:'Edge', pos:[17.5,0,-0.5], labelY:3.6,
@@ -440,13 +444,13 @@ const COMPONENTS = [
       ['Merkle proofs · SHA-256, Keccak','prove state against a header','ok'],
       ['Bridge multisigs / MPC · ECDSA','release locked funds','broken']],
     q:['critical','A forged committee signature would let an attacker hand a bridge a fake header, and it would release real funds.'],
-    ai:['high','Bridges are the biggest heists on record: stolen keys and logic bugs, both within AI’s reach.'],
+    ai:['high','Bridges were the top theft target in 2022, at 69% of stolen funds: stolen keys and logic bugs, both within AI’s reach.'],
     fix:'Post-quantum committee signatures, or hash-based ZK proofs of the whole consensus.' },
 ];
 const BY_ID = Object.fromEntries(COMPONENTS.map(c=>[c.id,c]));
 /* one-click citations per card: REFS is the link list, CITES says which links back which card (q = quantum, ai, fix) */
-const REFS = {"road":["EF roadmap","https://ethereum.org/roadmap/security/quantum-resistance/"],"pq":["pq.ethereum.org","https://pq.ethereum.org/"],"pqai0":["PQAI #0","https://blog.ethereum.org/2026/11/23/pqai-0"],"pqai1":["PQAI #1","https://blog.ethereum.org/2026/11/24/pqai-1"],"bn254":["BN254 warning","https://blog.ethereum.org/2026/12/06/bn254-security-warning"],"verkle":["Verkle page","https://ethereum.org/roadmap/verkle-trees/"],"rescue":["Emergency fork post","https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901"],"devnet":["pq-devnet-2 news","https://www.kucoin.com/news/flash/ethereum-launches-larger-post-quantum-validator-testnet-with-65-536-validators"],"e8141":["EIP-8141","https://eips.ethereum.org/EIPS/eip-8141"],"e7864":["EIP-7864","https://eips.ethereum.org/EIPS/eip-7864"],"e4844":["EIP-4844","https://eips.ethereum.org/EIPS/eip-4844"],"dank":["KZG ceremony","https://ethereum.org/en/roadmap/danksharding/"],"flash":["Flash Boys 2.0","https://arxiv.org/abs/1904.05234"],"aiexp":["AI exploit study","https://www.anthropic.com/research/smart-contracts"],"clients":["Client diversity","https://ethereum.org/en/developers/docs/nodes-and-clients/client-diversity/"],"hybrid":["X25519MLKEM768","https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/"],"fips204":["FIPS 204 sizes","https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf"],"bridges":["Bridge hacks","https://www.chainalysis.com/blog/cross-chain-bridge-hacks-2022/"],"ronin":["Ronin hack","https://www.chainalysis.com/blog/axie-infinity-ronin-bridge-dprk-hack-seizure/"],"scams":["Scams 2025","https://www.chainalysis.com/blog/crypto-scams-2026/"],"poison":["Address poisoning","https://www.chainalysis.com/blog/address-poisoning-scam/"],"light":["Light clients","https://ethereum.org/en/developers/docs/nodes-and-clients/light-clients/"],"sync":["Sync protocol spec","https://github.com/ethereum/consensus-specs/blob/master/specs/altair/light-client/sync-protocol.md"],"randao":["RANDAO explained","https://eth2book.info/latest/part2/building_blocks/randomness/"],"rlpx":["RLPx spec","https://github.com/ethereum/network-specs/blob/master/transport/rlpx.md"],"eclipse":["Eclipse attacks","https://eprint.iacr.org/2018/236"],"grover":["NIST PQC FAQ","https://csrc.nist.gov/projects/post-quantum-cryptography/faqs"],"zk":["ZK proofs","https://ethereum.org/en/zero-knowledge-proofs/"]};
-const CITES = {"wallets":{"q":["road","rescue"],"ai":["scams","poison"],"fix":["road","e8141","rescue"]},"mempool":{"q":["road"],"ai":["flash"],"fix":["fips204"]},"evm":{"q":["bn254","road"],"ai":["aiexp"],"fix":["road","bn254"]},"state":{"q":["grover"],"fix":["e7864","verkle"]},"rollups":{"q":["zk","bn254"],"fix":["zk"]},"p2p":{"q":["rlpx","eclipse"],"ai":["clients"],"fix":["hybrid","clients"]},"validators":{"q":["road"],"fix":["pq","devnet"]},"randao":{"q":["randao"],"fix":["pq"]},"blobs":{"q":["e4844","dank"],"fix":["pqai0"]},"chain":{"q":["pqai1"],"fix":["pqai1"]},"light":{"q":["sync","light"],"ai":["bridges","ronin"]}};
+const REFS = {"road":["EF roadmap","https://ethereum.org/roadmap/security/quantum-resistance/"],"pq":["pq.ethereum.org","https://pq.ethereum.org/"],"pqai0":["PQAI #0","https://blog.ethereum.org/2026/11/23/pqai-0"],"pqai1":["PQAI #1","https://blog.ethereum.org/2026/11/24/pqai-1"],"bn254":["BN254 warning","https://blog.ethereum.org/2026/12/06/bn254-security-warning"],"verkle":["Verkle page","https://ethereum.org/roadmap/verkle-trees/"],"rescue":["Emergency fork post","https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901"],"devnet":["pq-devnet-2 news","https://www.kucoin.com/news/flash/ethereum-launches-larger-post-quantum-validator-testnet-with-65-536-validators"],"e8141":["EIP-8141","https://eips.ethereum.org/EIPS/eip-8141"],"e7864":["EIP-7864","https://eips.ethereum.org/EIPS/eip-7864"],"e8321":["EIP-8321","https://eips.ethereum.org/EIPS/eip-8321"],"fips205":["FIPS 205 sizes","https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf"],"falcon":["Falcon sizes","https://falcon-sign.info/"],"e4844":["EIP-4844","https://eips.ethereum.org/EIPS/eip-4844"],"dank":["KZG ceremony","https://ethereum.org/roadmap/danksharding/"],"flash":["Flash Boys 2.0","https://arxiv.org/abs/1904.05234"],"aiexp":["AI exploit study","https://www.anthropic.com/research/smart-contracts"],"clients":["Client diversity","https://ethereum.org/developers/docs/nodes-and-clients/client-diversity/"],"hybrid":["RFC 10024","https://datatracker.ietf.org/doc/rfc10024/"],"fips204":["FIPS 204 sizes","https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf"],"bridges":["Bridge hacks","https://www.chainalysis.com/blog/cross-chain-bridge-hacks-2022/"],"ronin":["Ronin hack","https://www.chainalysis.com/blog/axie-infinity-ronin-bridge-dprk-hack-seizure/"],"scams":["Scams 2025","https://www.chainalysis.com/blog/crypto-scams-2026/"],"poison":["Address poisoning","https://www.chainalysis.com/blog/address-poisoning-scam/"],"light":["Light clients","https://ethereum.org/developers/docs/nodes-and-clients/light-clients/"],"sync":["Sync protocol spec","https://github.com/ethereum/consensus-specs/blob/master/specs/altair/light-client/sync-protocol.md"],"randao":["RANDAO explained","https://eth2book.info/latest/part2/building_blocks/randomness/"],"rlpx":["RLPx spec","https://github.com/ethereum/network-specs/blob/master/transport/rlpx.md"],"eclipse":["Eclipse attacks","https://eprint.iacr.org/2018/236"],"grover":["NIST PQC FAQ","https://csrc.nist.gov/projects/post-quantum-cryptography/faqs"],"zk":["ZK proofs","https://ethereum.org/zero-knowledge-proofs/"]};
+const CITES = {"wallets":{"q":["road","rescue"],"ai":["scams","poison"],"fix":["pqai0","e8141","rescue"]},"mempool":{"q":["road"],"ai":["flash"],"fix":["falcon","fips204","fips205"]},"evm":{"q":["bn254","road"],"ai":["aiexp"],"fix":["road","bn254"]},"state":{"q":["grover"],"fix":["e7864","verkle"]},"rollups":{"q":["zk","bn254"],"ai":["pqai0"],"fix":["zk"]},"p2p":{"q":["rlpx","eclipse"],"ai":["clients"],"fix":["hybrid","clients"]},"validators":{"q":["road"],"fix":["pq","devnet"]},"randao":{"q":["randao"],"fix":["e8321"]},"blobs":{"q":["road","e4844"],"fix":["pqai0"]},"chain":{"q":["pqai1"],"fix":["pqai1"]},"light":{"q":["sync","light"],"ai":["bridges","ronin"]}};
 const VERDICT = { broken:['at risk','--crit'], ok:['safe','--safe'], weak:['weakened','--warn'] };
 const QL = { critical:['at risk','--crit'], exposed:['exposed','--warn'], safe:['safe','--safe'] };
 const AL = { high:['high','--crit'], medium:['medium','--warn'], low:['low','--safe'] };
